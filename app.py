@@ -31,6 +31,7 @@ import janela
 import lembretes
 import partes
 import risco
+import vinculos
 import prazos
 import backup
 import datajud
@@ -390,6 +391,7 @@ def r_historico(h, pid):
         out["processo"] = {k: p.get(k) for k in ("id", "numero", "apelido", "cliente", "pasta", "alias", "status", "ativo", "monitorar", "responsavel_id", "ultima_consulta")}
         out["contagens"] = historico.contagens(CTX.banco, int(pid))
         out["dados"] = _dados_quadro(p)
+        out["vinculos"] = vinculos.do_processo(CTX.banco, int(pid))
     h.json(out)
 
 
@@ -643,7 +645,65 @@ def r_log(h):
 
 
 def r_listar(h):
-    h.json(partes.enriquecer(CTX.banco, CTX.banco.listar()))
+    h.json(vinculos.enriquecer(CTX.banco, partes.enriquecer(CTX.banco, CTX.banco.listar())))
+
+
+def _quando():
+    return dt.datetime.now().strftime("%d/%m/%Y %H:%M")
+
+
+def _desc_vinculo(v):
+    """Texto da auditoria: tipo, os dois números, motivo."""
+    if v["tipo"] == "correlato":
+        base = f"correlato: {v['a_numero']} e {v['b_numero']}"
+    else:
+        base = f"{v['tipo']}: {v['a_numero']} é {v['tipo']} de {v['b_numero']} (principal)"
+    return base + (f" - motivo: {v['motivo']}" if v.get("motivo") else "")
+
+
+def r_vinculos_proc(h, pid):
+    if not _pid_ok(h, pid):
+        return
+    h.json({"itens": vinculos.do_processo(CTX.banco, int(pid))})
+
+
+def r_vinculo_add(h):
+    c = h.corpo()
+    try:
+        v = vinculos.criar(CTX.banco, c.get("a"), c.get("b"), str(c.get("tipo") or ""), c.get("motivo"), h.usuario["nome"])
+    except agenda.ErroAgenda as e:
+        return h.json({"erro": str(e)}, 400)
+    h.auditar("vinculo_criado", f"{_desc_vinculo(v)} | em {_quando()} por {h.usuario['nome']}")
+    h.json({"ok": True, "vinculo": v})
+
+
+def r_vinculo_edit(h, vid):
+    c = h.corpo()
+    try:
+        antes, depois = vinculos.editar(CTX.banco, int(vid), c.get("tipo") or None, c.get("motivo") if "motivo" in c else None,
+                                        bool(c.get("inverter")), h.usuario["nome"])
+    except agenda.ErroAgenda as e:
+        return h.json({"erro": str(e)}, 400)
+    h.auditar("vinculo_editado", f"antes: {_desc_vinculo(antes)} | depois: {_desc_vinculo(depois)} | em {_quando()} por {h.usuario['nome']}")
+    h.json({"ok": True, "vinculo": depois})
+
+
+def r_vinculo_del(h, vid):
+    try:
+        v = vinculos.remover(CTX.banco, int(vid), h.usuario["nome"])
+    except agenda.ErroAgenda as e:
+        return h.json({"erro": str(e)}, 404)
+    h.auditar("vinculo_removido", f"{_desc_vinculo(v)} | em {_quando()} por {h.usuario['nome']}")
+    h.json({"ok": True, "id": v["id"]})
+
+
+def r_vinculo_restaurar(h, vid):
+    try:
+        v = vinculos.restaurar(CTX.banco, int(vid), h.usuario["nome"])
+    except agenda.ErroAgenda as e:
+        return h.json({"erro": str(e)}, 400)
+    h.auditar("vinculo_restaurado", f"{_desc_vinculo(v)} | em {_quando()} por {h.usuario['nome']}")
+    h.json({"ok": True, "vinculo": v})
 
 
 def r_proc_dados(h, pid):
@@ -1109,6 +1169,11 @@ ROTAS = [
     ("POST", r"/api/penhora/lote", r_penhora_lote, "usu"),
     ("GET", r"/api/penhora/sugestoes", r_penhora_sugestoes, "usu"),
     ("GET", r"/api/processos/(\d+)/historico", r_historico, "usu"),
+    ("GET", r"/api/processos/(\d+)/vinculos", r_vinculos_proc, "usu"),
+    ("POST", r"/api/vinculos", r_vinculo_add, "usu"),
+    ("POST", r"/api/vinculos/(\d+)", r_vinculo_edit, "usu"),
+    ("DELETE", r"/api/vinculos/(\d+)", r_vinculo_del, "usu"),
+    ("POST", r"/api/vinculos/(\d+)/restaurar", r_vinculo_restaurar, "usu"),
     ("GET", r"/api/processos/(\d+)/dados", r_proc_dados, "usu"),
     ("POST", r"/api/processos/(\d+)/dados", r_proc_dados_salvar, "usu"),
     ("POST", r"/api/processos/(\d+)/dados/restaurar", r_proc_dados_restaurar, "usu"),

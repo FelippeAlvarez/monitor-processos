@@ -470,3 +470,29 @@ O que mudou:
 - Painel inicial: a linha da varredura agora diz "DataJud X ok de Y (Z com erro)" e informa se há pausa em curso e até que horas.
 Registro (log): agora guarda até 60 MB (6 arquivos de 10 MB, em vez de 3 MB) e registra, ao final de cada ciclo, um resumo por tribunal (ok, erro, adiados) e as pausas. Em Sobre > Registro: "Ver as últimas 5.000 linhas" (na tela) e "Baixar o registro completo (.txt)" (salva o arquivo no computador, com data e hora no nome; é só anexar ao chat). O registro não contém chave da API nem senha.
 Limites: o 504 vem do servidor do CNJ; o programa só deixa de piorar a situação, não a resolve. Se o CNJ ficar fora do ar por horas, os processos ficam pendentes até ele voltar. Esta correção foi testada com um servidor simulado, não com o CNJ real.
+
+
+40. PROCESSOS RELACIONADOS: APENSOS, RECURSOS E CORRELATOS (v0.8.4)
+
+Para que serve: ligar, dentro do programa, processos que têm relação entre si, mesmo em varas ou tribunais diferentes, e fazer a novidade de um apenso ou recurso aparecer também no processo principal.
+Tipos de vínculo:
+- Apenso: o processo é apenso (ou incidente em autos apensos) de outro, que é o principal.
+- Recurso: o processo é recurso em autos próprios (por exemplo, agravo de instrumento) de outro, que é o principal. Recurso que corre nos mesmos autos (apelação) não precisa de vínculo, porque o número não muda.
+- Correlato: os processos se relacionam por outra razão (conexão, mesmo contrato, mesma causa de pedir, cumprimento de sentença etc.). A RAZÃO é obrigatória e você pode editá-la depois.
+Como vincular: abra o Histórico do processo > quadro "Processos relacionados" > "Vincular processo". Escolha o tipo, o sentido (quem é o principal), o outro processo (da lista ou digitando o número CNJ completo) e, se quiser, uma observação. Todo vínculo é criado por uma pessoa; o programa nunca vincula sozinho.
+Editar e desfazer: em cada vínculo há "Editar" (muda o tipo, a razão ou inverte o sentido) e "Desfazer vínculo". Depois de desfazer aparece, por 15 segundos, o botão "Desfazer" no canto inferior esquerdo, que restaura o vínculo.
+O que o vínculo faz:
+- Quadro "Processos relacionados" nos dois processos, com número (clicável), tipo, razão, último andamento, quem criou e quando, e quem alterou por último e quando.
+- Alerta cruzado: andamento ou publicação NOVOS de um apenso ou recurso aparecem também no principal (selo vermelho na lista, aviso no quadro do Histórico e uma linha no e-mail citando o processo principal). Se o apenso é apenso de outro apenso, o aviso sobe até o principal. O alerta some quando as novidades do apenso/recurso forem vistas ou tratadas. A novidade vai só do apenso/recurso para o principal, nunca no sentido contrário.
+- Correlato não troca informação alguma: só guarda a relação e o atalho para abrir o outro processo.
+- Filtros: nada fica escondido. Cada processo continua aparecendo como antes e o selo "🔗 N relacionados" aparece ao lado. Quando mais de um processo da mesma família cai no resultado de uma busca ou filtro, eles aparecem em sequência (principal primeiro) e com uma marca dourada na lateral. Processos da família que não casam com o filtro NÃO são trazidos para a lista. O filtro "Com novidades" também inclui o principal que tem novidade em apenso/recurso.
+- Processo ainda não cadastrado: dá para vincular digitando o número. O vínculo fica "pendente" e passa a valer sozinho quando o processo for cadastrado; no quadro há o botão "Cadastrar processo" (cadastra sem monitoramento diário).
+- Processo arquivado ou removido: o vínculo NÃO é apagado. Ele aparece marcado como "arquivado" ou "ainda não cadastrado".
+- Auditoria (Equipe > Auditoria): cada criação, edição, remoção e restauração registra quem fez, o que mudou (antes e depois) e a data e hora.
+Proteções: o programa recusa vínculo de um processo com ele mesmo, vínculo repetido entre os mesmos dois processos e vínculo que formaria um ciclo (A recurso de B e B recurso de A). Números com dígito verificador inválido também são recusados.
+Limites e cuidados:
+- O quadro mostra os vínculos diretos de cada processo; o alerta, porém, sobe toda a cadeia até o principal.
+- "Risco de penhora por família" NÃO existe (decisão de projeto): cada processo continua avaliado sozinho.
+- Ainda não há sugestão automática de vínculos (prevista para a v0.8.5, sempre dependendo da sua aceitação).
+- Um processo com vários vínculos mostra todos; um processo pode ter mais de um principal, se você assim registrar.
+- Esta versão foi testada com dados fictícios (inclusive com os números de processo que você informou como exemplo), não com consultas reais ao CNJ.

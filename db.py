@@ -9,6 +9,7 @@ import agenda
 import historico
 import partes
 import risco
+import vinculos
 import agrupar
 import logging
 
@@ -177,6 +178,7 @@ class Banco:
         historico.migrar(self)
         risco.migrar(self)
         partes.migrar(self)
+        vinculos.migrar(self)
         self._migrar_link()
 
     def _migrar_link(self):

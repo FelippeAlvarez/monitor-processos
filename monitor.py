@@ -16,6 +16,7 @@ import time
 import datajud
 import dje
 import mailer
+import vinculos
 from db import TRIAGEM_DIAS, inicio_do_dia_utc
 
 log = logging.getLogger("monitor")
@@ -342,7 +343,7 @@ class Monitor:
                 partes.append(f"{total_novos} movimentação(ões) no DataJud")
             try:
                 mailer.enviar(cfg_email, "[Monitor de Processos] " + " e ".join(partes),
-                              self.montar_email(novos_por_proc, pubs_por_proc))
+                              self.montar_email(novos_por_proc, pubs_por_proc, self.banco))
                 email = "enviado"
             except Exception as e:  # noqa: BLE001
                 email = f"falhou: {e}"
@@ -422,7 +423,7 @@ class Monitor:
                     corpo.append(self.montar_email_oab(novas_por_oab))
                 if pubs_cadastradas:
                     corpo.append("PROCESSOS CADASTRADOS (sem consulta diária): publicações novas encontradas pelo filtro de OAB\n\n"
-                                 + self.montar_email([], pubs_cadastradas))
+                                 + self.montar_email([], pubs_cadastradas, self.banco))
                 mailer.enviar(cfg_email, f"[Monitor de Processos] {resumo['novas']} publicação(ões) nova(s) nos filtros de pesquisa",
                               "\n\n".join(corpo))
                 resumo["email"] = "enviado"
@@ -775,18 +776,28 @@ class Monitor:
                 mailer.enviar({**cfg_email, "destinatario": u["email"]},
                               f"[Monitor de Processos] {n} publicação(ões) nova(s) em processo(s) sob sua responsabilidade",
                               f"Olá, {u['nome']}.\n\nPublicações novas em processos pelos quais você é responsável:\n\n"
-                              + self.montar_email([], lista))
+                              + self.montar_email([], lista, self.banco))
             except Exception as e:  # noqa: BLE001
                 log.warning("Falha ao enviar e-mail ao responsável %s: %s", u["nome"], e)
 
     @staticmethod
-    def montar_email(novos_por_proc, pubs_por_proc=()):
+    def montar_email(novos_por_proc, pubs_por_proc=(), banco=None):
         linhas = []
+
+        def nota(p):
+            """v0.8.4: apenso/recurso avisa a qual processo principal pertence."""
+            try:
+                pr = vinculos.principais_de(banco, p["numero"]) if banco is not None else []
+            except Exception:  # nunca deixa o e-mail de novidades falhar por causa disso
+                pr = []
+            return ["  (apenso/recurso do processo principal: " + "; ".join((x["apelido"] + " - " if x["apelido"] else "") + x["numero"] for x in pr) + ")"] if pr else []
+
         if pubs_por_proc:
             linhas += ["PUBLICAÇÕES NO DJEN (Diário de Justiça Eletrônico Nacional)", ""]
             for p, pubs in pubs_por_proc:
                 titulo = p["apelido"] or p["numero"]
                 linhas.append(f"{titulo} — {p['numero']}" + (f" — cliente: {p['cliente']}" if p["cliente"] else ""))
+                linhas += nota(p)
                 for b in pubs:
                     d = b["data_disp"]
                     data = f"{d[8:10]}/{d[5:7]}/{d[0:4]}" if len(d) >= 10 else d
@@ -801,6 +812,7 @@ class Monitor:
             for p, novos in novos_por_proc:
                 titulo = p["apelido"] or p["numero"]
                 linhas.append(f"{titulo} — {p['numero']}" + (f" — cliente: {p['cliente']}" if p["cliente"] else ""))
+                linhas += nota(p)
                 for m in novos:
                     data = (m["data_hora"] or "")[:16].replace("T", " ")
                     linhas.append(f"  • {data}  {m['nome']}" + (f" ({m['complementos']})" if m["complementos"] else ""))

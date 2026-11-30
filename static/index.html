@@ -172,6 +172,9 @@
   #undo button { margin-left:10px; background:var(--bg); color:var(--tx); border-color:var(--bg); }
   .selbar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:8px 10px; margin-bottom:10px; border:1px solid var(--gold); border-radius:10px; background:color-mix(in srgb,var(--gold) 10%,transparent); }
   .pn-sel { font-size:12.5px; padding:3px 6px; }
+  tr.fam td:first-child { box-shadow: inset 3px 0 0 var(--gold); }
+  .rel-it { display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:space-between; padding:8px 0; border-top:1px solid var(--bd); }
+  .rel-alerta { padding:8px 10px; margin:8px 0; border:1px solid var(--gold); border-radius:10px; background:color-mix(in srgb,var(--gold) 10%,transparent); }
   .sg { display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:space-between; padding:6px 0; border-top:1px solid var(--bd); }
   #msg { position:fixed; bottom:16px; right:16px; background:var(--tx); color:var(--bg); padding:10px 14px; border-radius:10px; max-width:380px; display:none; box-shadow:0 8px 24px rgba(10,15,35,.3); }
   /* tela Aparência */
@@ -240,6 +243,21 @@
   <label for="dm-motivo">Motivo</label><select id="dm-motivo" class="sel-motivo" style="width:100%;padding:8px"></select>
   <label for="dm-obs">Observação (opcional)</label><input id="dm-obs" maxlength="120">
   <div class="acoes" style="margin-top:12px"><button class="b" type="button" id="dm-ok">Monitorar</button><button class="b sec" type="button" id="dm-x">Cancelar</button></div>
+</form></dialog>
+<dialog id="d-vinc"><form method="dialog">
+  <h3 style="margin-top:0" id="dv-tit">Vincular processo</h3>
+  <p class="mut" id="dv-este"></p>
+  <label for="dv-tipo">Tipo de vínculo</label>
+  <select id="dv-tipo" style="width:100%;padding:8px">
+    <option value="apenso">Apenso (ou incidente em autos apensos)</option>
+    <option value="recurso">Recurso (ou incidente em autos próprios, ex.: agravo de instrumento)</option>
+    <option value="correlato">Correlato (outra razão, que você informa abaixo)</option>
+  </select>
+  <div id="dv-sent-box"><label for="dv-sent">Sentido</label><select id="dv-sent" style="width:100%;padding:8px"></select></div>
+  <label for="dv-outro">Outro processo</label><input id="dv-outro" list="dl-proc" style="width:100%" placeholder="Escolha na lista ou digite o número CNJ completo" autocomplete="off">
+  <label for="dv-motivo" id="dv-motivo-rot">Observação (opcional)</label><input id="dv-motivo" maxlength="300" style="width:100%">
+  <p class="mut" id="dv-ajuda" style="font-size:12.5px"></p>
+  <div class="acoes" style="margin-top:12px"><button class="b" type="button" id="dv-ok">Salvar</button><button class="b sec" type="button" id="dv-x">Cancelar</button></div>
 </form></dialog>
 <dialog id="d-dados" style="max-width:820px"><form method="dialog">
   <h3 style="margin-top:0">Editar dados do processo</h3>
@@ -402,6 +420,7 @@ Esta ferramenta é apenas apoio: <b>não substitui a conferência no tribunal, a
   <div id="h-corpo" class="hide">
     <div class="card" id="h-cab"></div>
     <div class="card" id="h-dados"></div>
+    <div class="card" id="h-rel"></div>
     <div class="cal-bar" style="margin-top:10px">
       <div><label>Mostrar</label><div class="lemb" id="h-fontes"></div></div>
       <div><label for="h-de">De</label><input type="date" id="h-de"></div>
@@ -1200,6 +1219,7 @@ async function carregarHistorico(mais) {
     $("#h-cab").innerHTML = `<div class="acoes" style="justify-content:space-between"><div><b style="font-size:16px">${esc(p.apelido || p.cliente || p.numero)}</b><br><span class="mut" style="font-family:monospace">${esc(p.numero)}</span>${p.cliente ? ` · ${esc(p.cliente)}` : ""}${p.pasta ? ` · pasta ${esc(p.pasta)}` : ""}</div>
       <div class="hc"><span class="st">${c.andamento} andamento(s)</span><span class="st">${c.publicacao} publicação(ões)</span><span class="st">${c.evento} evento(s)</span><span class="st">${c.anotacao} anotação(ões)</span>${p.ativo ? "" : '<span class="st warn">arquivado</span>'}</div></div>`;
     $("#h-dados").innerHTML = d.dados ? quadroDados(d.dados) : "";
+    $("#h-rel").innerHTML = quadroRel(d.processo, d.vinculos || []);
     $("#h-fontes").innerHTML = Object.entries(FONTE_ROT).map(([k, [r]]) => `<label><input type="checkbox" value="${k}" ${HIST.fontes.has(k) ? "checked" : ""}>${r}</label>`).join("");
   } else HIST.itens = HIST.itens.concat(d.itens);
   HIST.proximo = d.proximo; $("#h-mais").classList.toggle("hide", !d.proximo);
@@ -1299,13 +1319,15 @@ function seletorPenhora(id, pos) {
 }
 let UNDO_T;
 function oferecerDesfazer(texto, anteriores) {
-  const el = $("#undo");
+  const el = $("#undo"); el._fn = null;
   if (!anteriores || !Object.keys(anteriores).length) { aviso(texto); return; }
   $("#undo-txt").textContent = texto; el.style.display = "block"; el._ant = anteriores;
   clearTimeout(UNDO_T); UNDO_T = setTimeout(() => { el.style.display = "none"; }, 15000);
 }
 $("#undo-btn").onclick = async () => {
-  const el = $("#undo"), ant = el._ant; el.style.display = "none"; clearTimeout(UNDO_T); if (!ant) return;
+  const el = $("#undo"), ant = el._ant, fn = el._fn; el.style.display = "none"; clearTimeout(UNDO_T);
+  if (fn) { el._fn = null; try { await fn(); } catch (e) { aviso(e.message); } return; }
+  if (!ant) return;
   try { const r = await api("/api/penhora/lote", "POST", { restaurar: ant }); aviso(`${r.alterados} processo(s) restaurado(s).`); aposPenhora(); } catch (e) { aviso(e.message); }
 };
 function aposPenhora() {
@@ -1437,6 +1459,104 @@ document.querySelectorAll("select.sel-motivo").forEach(sel => { sel.innerHTML = 
 $("#a-mon").onchange = () => $("#a-mon-box").classList.toggle("hide", !$("#a-mon").checked);
 const SIT = { ok: ["ok", "Atualizado"], pendente: ["mut", "Na fila (1ª consulta pendente)"], nao_encontrado: ["warn", "Não encontrado"], erro: ["err", "Erro — nova tentativa automática"] };
 let LISTA = [], FILTRADOS = [], LIMITE = 150;
+// ---- Processos relacionados (v0.8.4)
+function agruparFamilias(lista) {
+  const fams = {}; lista.forEach(p => { if (p.fam) (fams[p.fam] = fams[p.fam] || []).push(p); });
+  const feitas = new Set(), out = [];
+  lista.forEach(p => {
+    if (!p.fam) { out.push(p); return; }
+    if (feitas.has(p.fam)) return; feitas.add(p.fam);
+    out.push(...fams[p.fam].slice().sort((a, b) => (a.fam_ordem || 0) - (b.fam_ordem || 0)));
+  });
+  return out;
+}
+function selosRel(p) {
+  let h = "";
+  if (p.rel_total) h += `<a href="#" class="tag plink" data-plink="${p.id}" title="Ver os processos relacionados (apensos, recursos e correlatos)">🔗 ${p.rel_total} relacionado${p.rel_total > 1 ? "s" : ""}</a> `;
+  const n = (p.rel_novos || 0) + (p.rel_pub_novas || 0);
+  if (n) h += `<span class="badge" title="${esc((p.rel_de || []).map(x => (x.apelido || x.numero) + ": " + (x.novos ? x.novos + " mov. " : "") + (x.pub_novas ? x.pub_novas + " publ." : "")).join(" | "))}">novidade em apenso/recurso: ${n}</span> `;
+  return h;
+}
+const REL_TIPO = { apenso: "apenso", recurso: "recurso", correlato: "correlato" };
+function quadroRel(p, itens) {
+  const lp = LISTA.find(x => x.id === p.id) || {};
+  const alerta = (lp.rel_de || []).length ? `<div class="rel-alerta"><b>Novidades em apensos/recursos deste processo:</b> ` + lp.rel_de.map(x => `${linkProc(x.id, x.numero)}${x.apelido ? " (" + esc(x.apelido) + ")" : ""}: ${x.novos ? x.novos + " mov. nova(s)" : ""}${x.novos && x.pub_novas ? ", " : ""}${x.pub_novas ? x.pub_novas + " publ. nova(s)" : ""}`).join(" · ") + "</div>" : "";
+  const lista = itens.length ? itens.map(v => {
+    const o = v.outro, sit = o.situacao === "nao_cadastrado" ? ' <span class="tag warn">ainda não cadastrado</span>' : (o.situacao === "inativo" ? ' <span class="tag">arquivado</span>' : "");
+    const num = o.id ? linkProc(o.id, o.numero) : esc(o.numero);
+    const nov = v.papel === "principal" && (o.novos || o.pub_novas) ? ` <span class="badge">${o.novos ? o.novos + " mov. nova(s)" : ""}${o.novos && o.pub_novas ? " · " : ""}${o.pub_novas ? o.pub_novas + " publ. nova(s)" : ""}</span>` : "";
+    const quem = `criado por ${esc(v.criado_por || "—")} em ${fmtUtc(v.criado_em)}${v.alterado_em ? ` · alterado por ${esc(v.alterado_por || "—")} em ${fmtUtc(v.alterado_em)}` : ""}${v.origem === "sugestao" ? " · sugestão aceita" : ""}`;
+    return `<div class="rel-it" data-vid="${v.id}"><div><span class="tag">${esc(v.rotulo)}</span> <b>${num}</b>${sit}${nov}${o.apelido || o.cliente ? ` <span class="mut">— ${esc(o.apelido || o.cliente)}</span>` : ""}
+      ${v.motivo ? `<div>${v.tipo === "correlato" ? "<b>Razão:</b> " : ""}${esc(v.motivo)}</div>` : ""}
+      <div class="mut" style="font-size:12.5px">${o.ultimo_mov ? "Último andamento: " + esc(o.ultimo_mov) + " (" + fmt(o.ultimo_mov_data) + ") · " : ""}${quem}</div></div>
+      <div class="acoes">${o.situacao === "nao_cadastrado" ? `<button class="b sm sec" data-vcad="${esc(o.numero)}" type="button" title="Cadastra o processo sem monitoramento diário">Cadastrar processo</button>` : ""}<button class="b sm sec" data-vedit="${v.id}" type="button">Editar</button><button class="b sm dg" data-vdel="${v.id}" type="button">Desfazer vínculo</button></div></div>`;
+  }).join("") : '<p class="mut" style="margin:6px 0">Nenhum processo relacionado. Use “Vincular processo” para ligar apensos, recursos ou processos correlatos.</p>';
+  return `<div class="acoes" style="justify-content:space-between;align-items:center"><b>Processos relacionados</b><button class="b sm sec" type="button" data-vnovo="${p.id}">Vincular processo</button></div>${alerta}${lista}`;
+}
+let VINC = null;
+function abrirVinculo(pid, item) {
+  const p = LISTA.find(x => x.id === pid); if (!p) return;
+  VINC = { pid, item };
+  $("#dv-tit").textContent = item ? "Editar vínculo" : "Vincular processo";
+  $("#dv-este").innerHTML = `Este processo: <b>${esc(p.numero)}</b>${p.apelido ? " — " + esc(p.apelido) : ""}`;
+  $("#dv-tipo").value = item ? item.tipo : "apenso";
+  $("#dv-outro").value = item ? item.outro.numero : ""; $("#dv-outro").readOnly = !!item;
+  $("#dv-motivo").value = item ? item.motivo : "";
+  $("#dv-sent").dataset.papel = item ? item.papel : "filho";
+  atualizarDatalist(); ajustarVinculo(); if (item && item.papel === "principal") $("#dv-sent").value = "principal"; else if (item && item.papel === "filho") $("#dv-sent").value = "filho";
+  $("#d-vinc").showModal();
+}
+function ajustarVinculo() {
+  const t = $("#dv-tipo").value, hier = t !== "correlato", atual = $("#dv-sent").value || "filho";
+  $("#dv-sent-box").classList.toggle("hide", !hier);
+  $("#dv-sent").innerHTML = `<option value="filho">Este processo é o ${t} do outro (o outro é o principal)</option><option value="principal">O outro processo é o ${t} deste (este é o principal)</option>`;
+  $("#dv-sent").value = atual;
+  $("#dv-motivo-rot").textContent = hier ? "Observação (opcional)" : "Razão da correlação (obrigatória)";
+  $("#dv-ajuda").textContent = hier ? "Novidades (andamentos e publicações) do apenso/recurso aparecem também no processo principal." : "Correlato só guarda a relação e o atalho para abrir o outro processo; nenhuma informação passa de um para o outro.";
+}
+$("#dv-tipo").onchange = ajustarVinculo;
+$("#dv-x").onclick = () => $("#d-vinc").close();
+$("#dv-ok").onclick = async () => {
+  const v = VINC; if (!v) return;
+  const tipo = $("#dv-tipo").value, motivo = $("#dv-motivo").value, filho = $("#dv-sent").value !== "principal";
+  try {
+    if (v.item) {
+      const p = LISTA.find(x => x.id === v.pid), item = v.item;
+      const quer_a_este = tipo !== "correlato" ? filho : item.a_numero === p.numero;
+      const inverter = tipo !== "correlato" && quer_a_este !== (item.a_numero === p.numero);
+      await api("/api/vinculos/" + item.id, "POST", { tipo, motivo, inverter });
+      aviso("Vínculo atualizado.");
+    } else {
+      const o = procPorRotulo($("#dv-outro").value), outro = o ? o.id : $("#dv-outro").value.trim();
+      if (!outro) { aviso("Informe o outro processo."); return; }
+      const a = tipo === "correlato" || filho ? v.pid : outro, b = tipo === "correlato" || filho ? outro : v.pid;
+      await api("/api/vinculos", "POST", { a, b, tipo, motivo });
+      aviso("Vínculo criado.");
+    }
+    $("#d-vinc").close(); depoisVinculo();
+  } catch (e) { aviso(e.message); }
+};
+function depoisVinculo() { carregarLista().then(() => { if (!$("#t-historico").classList.contains("hide")) carregarHistorico(); }); }
+$("#h-rel").onclick = async (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.vnovo) { abrirVinculo(Number(b.dataset.vnovo), null); return; }
+  const vinc = (id) => (HIST.cab && HIST.cab.vinculos || []).find(x => x.id === Number(id));
+  if (b.dataset.vedit) { const it = vinc(b.dataset.vedit); if (it) abrirVinculo(HIST.pid, it); return; }
+  if (b.dataset.vdel) {
+    const it = vinc(b.dataset.vdel); if (!it) return;
+    try {
+      await api("/api/vinculos/" + it.id, "DELETE");
+      const el = $("#undo"); $("#undo-txt").textContent = "Vínculo desfeito."; el.style.display = "block"; el._ant = null;
+      el._fn = async () => { await api("/api/vinculos/" + it.id + "/restaurar", "POST"); aviso("Vínculo restaurado."); depoisVinculo(); };
+      clearTimeout(UNDO_T); UNDO_T = setTimeout(() => { el.style.display = "none"; }, 15000);
+      depoisVinculo();
+    } catch (er) { aviso(er.message); }
+    return;
+  }
+  if (b.dataset.vcad) {
+    try { await api("/api/processos", "POST", { numeros: b.dataset.vcad, monitorar: false }); aviso("Processo cadastrado (sem monitoramento diário)."); depoisVinculo(); } catch (er) { aviso(er.message); }
+  }
+};
 async function carregarLista() {
   LISTA = await api("/api/processos");
   const ativos = LISTA.filter(p => p.ativo);
@@ -1475,7 +1595,7 @@ function renderLista() {
   let lista = LISTA.filter(p => {
     if (sit === "ativos" && !p.ativo) return false;
     if (sit === "arquivados" && p.ativo) return false;
-    if (sit === "novidades" && !(p.ativo && (p.novos > 0 || p.pub_novas > 0))) return false;
+    if (sit === "novidades" && !(p.ativo && (p.novos > 0 || p.pub_novas > 0 || p.rel_novos > 0 || p.rel_pub_novas > 0))) return false;
     if (sit === "erros" && !(p.ativo && (p.status === "erro" || p.status === "nao_encontrado"))) return false;
     if (sit === "monitorados" && !(p.ativo && p.monitorar)) return false;
     if (sit === "naomon" && !(p.ativo && !p.monitorar)) return false;
@@ -1484,6 +1604,7 @@ function renderLista() {
     if (!q) return true;
     return semAcento(textoBusca(p)).includes(q) || (qn.length >= 4 && p.numero_limpo.includes(qn));
   });
+  lista = agruparFamilias(lista);
   FILTRADOS = lista;
   desenharSelecao();
   const total = lista.length;
@@ -1491,6 +1612,7 @@ function renderLista() {
   $("#vazio").classList.toggle("hide", total > 0);
   $("#mais-box").classList.toggle("hide", total <= LIMITE);
   $("#mais-txt").textContent = `mostrando ${lista.length} de ${total}`;
+  const famVisiveis = {}; lista.forEach(p => { if (p.fam) famVisiveis[p.fam] = (famVisiveis[p.fam] || 0) + 1; });
   $("#lista").innerHTML = lista.map(p => {
     const nm = p.ativo && !p.monitorar && p.status === "pendente";
     const [cls, txt] = nm ? ["mut", "Não monitorado diariamente"] : (SIT[p.status] || ["mut", p.status]);
@@ -1498,8 +1620,9 @@ function renderLista() {
     const oab = p.oab_status === "com" ? `<br><span class="mut">OAB aparece nas publicações${p.oab_data ? " (última em " + fmt(p.oab_data) + ")" : ""}</span>`
               : p.oab_status === "sem" ? `<br><span class="warn" style="font-size:13px">OAB não consta nas publicações deste processo</span>` : "";
     const avisoHtml = p.aviso ? `<div class="warn" style="font-size:13px;margin-top:4px">⚠ ${esc(p.aviso)} <button class="b sm sec" data-disp="${p.id}">Dispensar</button></div>` : "";
-    return `<tr>
-      <td><label style="display:inline;margin:0;font-weight:400"><input type="checkbox" data-sel="${p.id}" ${SEL.has(p.id) ? "checked" : ""} aria-label="Selecionar este processo"></label> ${p.apelido ? `<b>${esc(p.apelido)}</b> ` : ""}${p.ativo ? "" : '<span class="tag">arquivado</span> '}${mon}${p.novos ? `<span class="badge">${p.novos} mov. nova(s)</span> ` : ""}${p.pub_novas ? `<span class="badge">${p.pub_novas} publ. nova(s)</span> ` : ""}${p.pub_analise ? `<span class="tag">${p.pub_analise} em análise</span>` : ""}${p.apelido || !p.ativo || p.monitorar || p.novos || p.pub_novas || p.pub_analise ? "<br>" : ""}
+    const fam = p.fam && famVisiveis[p.fam] > 1;
+    return `<tr class="${fam ? "fam" : ""}">
+      <td><label style="display:inline;margin:0;font-weight:400"><input type="checkbox" data-sel="${p.id}" ${SEL.has(p.id) ? "checked" : ""} aria-label="Selecionar este processo"></label> ${p.apelido ? `<b>${esc(p.apelido)}</b> ` : ""}${p.ativo ? "" : '<span class="tag">arquivado</span> '}${mon}${p.novos ? `<span class="badge">${p.novos} mov. nova(s)</span> ` : ""}${p.pub_novas ? `<span class="badge">${p.pub_novas} publ. nova(s)</span> ` : ""}${p.pub_analise ? `<span class="tag">${p.pub_analise} em análise</span>` : ""}${selosRel(p)}${p.apelido || !p.ativo || p.rel_total || p.rel_novos || p.rel_pub_novas || p.monitorar || p.novos || p.pub_novas || p.pub_analise ? "<br>" : ""}
         <span class="num">${linkProc(p.id, p.numero)}</span>${p.motivo_obs ? ` <span class="mut">— ${esc(p.motivo_obs)}</span>` : ""}${p.dados_editados ? ' <span class="tag" title="Partes ou dados editados manualmente">editado</span>' : ""}<div class="qd">${htmlPartes(p)}</div>${htmlLocal(p) ? `<div class="mut">${htmlLocal(p)}</div>` : ""}${oab}${avisoHtml}${p.cliente || p.pasta ? `<br><span class="mut">${esc(p.cliente)}${p.pasta ? " · pasta " + esc(p.pasta) : ""}</span>` : ""}${p.responsavel_nome ? `<br><span class="mut">Responsável: ${esc(p.responsavel_nome)}</span>` : ""}</td>
       <td>${esc(p.ultimo_mov || "—")}<br><span class="mut">${fmt(p.ultimo_mov_data)}${p.classe ? " · " + esc(p.classe) : ""}</span>
         ${p.ultima_atualizacao ? `<br><span class="mut">registro do CNJ atualizado em ${fmt(p.ultima_atualizacao)}</span>` : ""}</td>
