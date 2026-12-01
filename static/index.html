@@ -192,6 +192,51 @@
   .seg { display:inline-flex; gap:4px; background:color-mix(in srgb,var(--mut) 14%,transparent); border-radius:calc(var(--rb) > 14px ? 14px : var(--rb)); padding:4px; }
   .seg button { border:0; background:none; padding:7px 16px; border-radius:calc(var(--rb) > 12px ? 12px : var(--rb)); cursor:pointer; color:var(--mut); font:inherit; }
   .seg button[aria-checked="true"] { background:var(--card); color:var(--tx); font-weight:600; box-shadow:0 1px 3px rgba(0,0,0,.2); }
+
+  /* v0.8.6 — modo celular */
+  #nav-mais, #mais { display:none; }
+  @media (max-width:700px) {
+    header { padding:6px 12px; gap:6px; } header .marca { gap:8px; } .lg { height:28px; } .sep { display:none; } header h1 { font-size:14px; }
+    header .usr { font-size:12px; gap:6px; flex-wrap:wrap; } header .usr button { padding:6px 10px; min-height:34px; } #usr-nome { display:none; }
+    .aviso { padding:5px 12px; font-size:11px; line-height:1.35; }
+    main { padding:12px 12px 96px; }
+    nav { position:fixed; left:0; right:0; bottom:0; z-index:60; padding:0 0 env(safe-area-inset-bottom); gap:0; flex-wrap:nowrap; border-top:1px solid var(--bd); border-bottom:0; box-shadow:0 -2px 8px rgba(10,15,35,.12); }
+    nav button { display:none; flex:1 1 0; min-width:0; min-height:56px; padding:6px 2px; font-size:12px; text-align:center; border-bottom:0; border-top:3px solid transparent; margin:0; }
+    nav button.on, nav button.mais-on { border-color:var(--gold); }
+    nav button.pri, nav button#nav-mais { display:block; }
+    nav button .badge { margin-left:2px; }
+    #mais { position:fixed; left:0; right:0; bottom:calc(56px + env(safe-area-inset-bottom)); z-index:59; background:var(--card); border-top:1px solid var(--bd); box-shadow:0 -6px 18px rgba(10,15,35,.25); padding:6px 8px; max-height:60vh; overflow:auto; }
+    #mais:not(.hide) { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+    #mais button { text-align:left; background:transparent; color:var(--tx); border:1px solid var(--bd); border-radius:var(--rb); padding:12px; min-height:48px; font:inherit; font-size:14px; }
+    #mais button.on { border-color:var(--gold); color:var(--ac); font-weight:600; }
+    body:not(.adm) #mais .so-adm { display:none !important; }
+    /* toque */
+    button.b { min-height:42px; padding:9px 14px; } button.b.sm { min-height:38px; padding:7px 12px; }
+    input:not([type=checkbox]):not([type=radio]), select, textarea { font-size:16px; min-height:40px; max-width:100%; }
+    input[type=checkbox], input[type=radio] { width:20px; height:20px; }
+    .acoes { gap:8px; }
+    .acoes > input, .acoes > select { flex:1 1 100%; min-width:0 !important; }
+    /* janelas em tela cheia */
+    dialog { width:100vw !important; max-width:100vw !important; height:100dvh; max-height:100dvh !important; margin:0; border-radius:0; border:0; padding:14px 12px; }
+    /* tabelas das listas principais viram cartões */
+    #t-painel table, #t-publicacoes table, #t-oab table, #t-equipe table { display:block; }
+    #t-painel thead, #t-publicacoes thead, #t-oab thead, #t-equipe thead { display:none; }
+    #t-painel tbody, #t-publicacoes tbody, #t-oab tbody, #t-equipe tbody { display:block; }
+    #t-painel tr, #t-publicacoes tr, #t-oab tr, #t-equipe tr { display:block; border:1px solid var(--bd); border-radius:var(--rad); padding:8px 10px; margin:0 0 10px; background:var(--card); }
+    #t-painel td, #t-publicacoes td, #t-oab td, #t-equipe td { display:block; border:0 !important; padding:3px 0 !important; text-align:left; word-break:break-word; }
+    #t-painel .card, #t-publicacoes .card { padding-left:8px; padding-right:8px; }
+    .num { white-space:normal; word-break:break-all; }
+    table.mov { display:block; overflow-x:auto; }
+  }
+
+  .so-cel { display:none; }
+  @media (max-width:700px) {
+    .so-desk { display:none !important; } .so-cel { display:inline-block; }
+    #cal-filtros { display:none; } #cal-filtros.aberto { display:flex; } #cal-filtros > div { flex:1 1 100%; } #cal-filtros > div > * { width:100%; }
+    .cal-bar > div { min-width:0; }
+    .acoes > input, .acoes > select { flex:1 1 100% !important; min-width:0 !important; }
+    #t-painel td:last-child .b { min-height:36px; padding:6px 10px; }
+  }
 </style>
 <script>
 (function () { // aplica a última escolha deste navegador antes de desenhar a página (a oficial vem do servidor, após o login)
@@ -361,20 +406,22 @@
 <div class="aviso"><b>Atenção:</b> movimentações vêm do DataJud (metadados, com defasagem) e publicações do DJEN (Comunica PJe).
 Esta ferramenta é apenas apoio: <b>não substitui a conferência no tribunal, as intimações oficiais nem o controle de prazos.</b></div>
 <nav id="nav">
-  <button data-t="inicio" class="on">Início</button>
-  <button data-t="gestao" class="so-adm">Gestão</button>
+  <button data-t="inicio" class="on pri">Início</button>
+  <button data-t="gestao" class="so-adm pri">Gestão</button>
   <button data-t="painel">Processos</button>
   <button data-t="historico">Histórico</button>
-  <button data-t="calendario">Calendário <span class="badge hide" id="nav-cal"></span></button>
+  <button data-t="calendario" class="pri">Calendário <span class="badge hide" id="nav-cal"></span></button>
   <button data-t="penhora">Risco de penhora <span class="badge hide" id="nav-pen"></span></button>
-  <button data-t="publicacoes">Publicações <span class="badge hide" id="nav-pub"></span></button>
+  <button data-t="publicacoes" class="pri">Publicações <span class="badge hide" id="nav-pub"></span></button>
   <button data-t="oab">Filtros <span class="badge hide" id="nav-oab"></span></button>
   <button data-t="adicionar">Adicionar</button>
   <button data-t="equipe" class="so-adm">Equipe</button>
   <button data-t="config" class="so-adm">Configurações</button>
   <button data-t="aparencia">Aparência</button>
   <button data-t="sobre">Sobre</button>
+  <button type="button" id="nav-mais" aria-haspopup="true" aria-expanded="false">Mais ⋯</button>
 </nav>
+<div id="mais" class="hide" role="menu" aria-label="Mais telas"></div>
 <main>
 <section id="t-inicio">
   <div class="acoes" style="margin-bottom:12px;align-items:end">
@@ -489,7 +536,8 @@ Esta ferramenta é apenas apoio: <b>não substitui a conferência no tribunal, a
     <button class="b sec" id="cal-ics" type="button" title="Baixa os eventos filtrados para abrir no Outlook, Google Agenda ou celular">Exportar .ics</button>
     <button class="b sec so-adm" id="cal-tipos" type="button">Tipos de evento</button>
   </div>
-  <div class="cal-bar">
+  <button class="b sec sm so-cel" id="cal-ftoggle" type="button" aria-expanded="false" style="margin-bottom:8px">Filtros ▾</button>
+  <div class="cal-bar" id="cal-filtros">
     <div><label for="cal-f-proc">Processo</label><input id="cal-f-proc" list="dl-proc" placeholder="número, apelido ou cliente" autocomplete="off"></div>
     <div><label for="cal-f-resp">Responsável</label><select id="cal-f-resp"><option value="">Toda a equipe</option><option value="sem">(sem responsável)</option></select></div>
     <div><label>Tipos</label><details id="cal-f-tipos" style="position:relative"><summary id="cal-f-tipos-r" style="cursor:pointer;list-style:none;padding:8px 12px;border:1px solid var(--bd);border-radius:var(--rad);background:var(--card);min-width:120px">Todos</summary><div class="card" id="cal-f-tipos-l" style="position:absolute;z-index:5;min-width:220px;padding:8px"></div></details></div>
@@ -556,7 +604,7 @@ Esta ferramenta é apenas apoio: <b>não substitui a conferência no tribunal, a
       <button class="b sec sm" id="b-pub-vistas">Passar as novas para “em análise”</button>
       <span class="mut" id="p-info" style="align-self:center"></span>
     </div>
-    <p class="mut">Publicações do Diário de Justiça Eletrônico Nacional (DJEN), consultadas pelo número do processo. Na primeira consulta de cada processo,
+    <p class="mut so-desk">Publicações do Diário de Justiça Eletrônico Nacional (DJEN), consultadas pelo número do processo. Na primeira consulta de cada processo,
     só as publicações dos últimos 15 dias contam como novas. A <b>situação</b> (nova, em análise, tratada) é compartilhada por toda a equipe: mostra quem mudou e quando.
     Cópias idênticas da mesma publicação (comum na Justiça do Trabalho) aparecem <b>uma vez só</b>, com o número de cópias. Apoio à conferência: <b>a contagem de prazo é responsabilidade do advogado</b>, com base na publicação oficial.</p>
   </div>
@@ -1408,9 +1456,26 @@ function desenharPenhoraInicio(p) {
   $("#i-pen-lista").innerHTML = p.lista.length ? `<ul class="lst">${p.lista.map(x => `<li data-pen="1"><div class="t"><b>${esc(x.apelido || x.cliente || x.numero)}</b><span class="rk ${x.grau}">${GRAU_ROT[x.grau]}</span></div><div class="mut">${esc(x.rotulo)}</div></li>`).join("")}</ul>` : "";
 }
 
+$("#cal-ftoggle").onclick = () => { const a = $("#cal-filtros").classList.toggle("aberto"); $("#cal-ftoggle").setAttribute("aria-expanded", a); $("#cal-ftoggle").textContent = a ? "Filtros ▴" : "Filtros ▾"; };
+// v0.8.6 — menu "Mais" do modo celular
+function fecharMais() { $("#mais").classList.add("hide"); $("#nav-mais").setAttribute("aria-expanded", "false"); }
+$("#nav-mais").onclick = () => {
+  const m = $("#mais");
+  if (!m.classList.contains("hide")) return fecharMais();
+  m.innerHTML = "";
+  document.querySelectorAll("#nav button[data-t]:not(.pri)").forEach(o => {
+    const c = o.cloneNode(true); c.removeAttribute("class"); c.className = o.className.replace("pri", "").trim();
+    c.querySelectorAll("[id]").forEach(x => x.removeAttribute("id"));
+    c.onclick = () => o.click(); m.appendChild(c);
+  });
+  m.classList.remove("hide"); $("#nav-mais").setAttribute("aria-expanded", "true");
+};
+document.addEventListener("click", e => { if (!e.target.closest("#mais, #nav-mais")) fecharMais(); });
+
 // abas
-document.querySelectorAll("#nav button").forEach(b => b.onclick = () => {
-  document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("on", x === b));
+document.querySelectorAll("#nav button[data-t]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#nav button[data-t]").forEach(x => x.classList.toggle("on", x === b));
+  $("#nav-mais").classList.toggle("mais-on", !b.classList.contains("pri")); fecharMais(); window.scrollTo(0, 0);
   document.querySelectorAll("main > section").forEach(s => s.classList.toggle("hide", s.id !== "t-" + b.dataset.t));
   if (b.dataset.t === "inicio") carregarDashboard();
   if (b.dataset.t === "gestao") carregarGestao();

@@ -13,6 +13,7 @@ Programa local (Windows/Linux/macOS, Python 3.9+, apenas biblioteca padrão) que
 - **Consultas mais robustas e registro baixável (v0.8.3.1)**: falha 5xx/timeout do CNJ não vira "erro" em massa (pausa e pendência), reincidentes vão para o fim da fila, registro de 10 MB com download em .txt (MANUAL, seção 39).
 - **Processos relacionados (v0.8.4)**: vínculos entre principal, apensos, recursos e correlatos, com quadro no Histórico, alerta ao principal, desfazer e auditoria com data e hora (MANUAL, seção 40).
 - **Sugestões de vínculo e diagnóstico (v0.8.5)**: lê andamentos e publicações já guardados, sugere apensos/recursos/correlatos para você aceitar, editar ou recusar, e gera relatório .txt de diagnóstico (MANUAL, seção 41).
+- **Modo celular (v0.8.6)**: barra inferior, listas em cartões, janelas em tela cheia; mesma base de dados (ver MANUAL, seção 42).
 - **Número do processo como link (v0.8.1)**: em todas as abas, clicar no número abre o Histórico do processo (MANUAL, seção 36).
 - **Painel de gestão (v0.8.0)**: aba Gestão (só administrador): carga da equipe, carteira, processos parados, risco/alertas e publicações do DJEN (MANUAL, seção 35).
 - **Recesso padrão 20/12 a 19/01 (v0.7.6)**: decisão do escritório; o CPC art. 220 vai até 20/01 (MANUAL, seção 34).
@@ -51,3 +52,5 @@ Código **proprietário — todos os direitos reservados** (ver `LICENSE`). Publ
 `MANUAL.md` · `TERMOS_DE_USO.md` · `PRIVACIDADE.md` (minutas, a revisar antes de distribuir a terceiros)
 
 © 2026 Felippe Alvarez de Sá
+
+Roteiro, decisões e adiamentos do projeto: ROTEIRO.md

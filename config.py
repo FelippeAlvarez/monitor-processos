@@ -11,7 +11,7 @@ import datajud
 PADRAO = {
     "api_key": datajud.CHAVE_PUBLICA_INICIAL,
     "base_url": datajud.BASE_URL_PADRAO,
-    "intervalo_horas": 6,
+    "intervalo_horas": 24,   # v0.8.6: padrão diário (antes 6 h)
     "porta": 8765,
     "endpoints_override": {},
     "dje_ativo": True,

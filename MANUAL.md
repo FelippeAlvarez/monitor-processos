@@ -171,7 +171,7 @@ Para fazer backup, copie essa pasta. Para apagar tudo, feche o programa e apague
   e aumenta a pausa entre as requisições seguintes (a pausa extra volta ao normal conforme as respostas voltam a vir completas).
   Se continuar sobrecarregada, o bloco fica pendente e o DataJud descansa por 15 min. O programa NÃO passa a consultar um a um nesse caso,
   porque isso só aumentaria a carga. Consulta individual só é feita para confirmar a ausência de um processo que o lote não devolveu.
-- Os filtros de pesquisa (OAB, CPF/CNPJ, texto) continuam rodando a cada "intervalo" (Configurações; padrão 6 h) — é a forma mais
+- Os filtros de pesquisa (OAB, CPF/CNPJ, texto) continuam rodando a cada "intervalo" (Configurações; padrão 24 h desde a v0.8.6; instalações antigas mantêm o valor que já tinham — ajuste em Configurações) — é a forma mais
   rápida de saber de publicações novas, inclusive em processos ainda não cadastrados.
 - O horário de início é o do relógio do computador/servidor onde o programa roda. Num servidor na nuvem, confira o fuso horário
   (muitos vêm em UTC, 3 horas à frente de Brasília) e ajuste o fuso do servidor para America/Sao_Paulo.
@@ -512,3 +512,12 @@ Limites e cuidados:
 - O DJEN só traz comunicações de intimação: se o texto de um recurso não cita o processo de origem, o programa não tem como descobrir. O vínculo manual continua sendo o caminho principal.
 - Mostra, no máximo, as 300 sugestões mais fortes de cada vez.
 - Esta versão foi testada com textos fictícios. A taxa de acerto com seus processos reais só se conhece rodando o relatório de diagnóstico.
+
+
+42. MODO CELULAR (v0.8.6)
+
+O que é: a mesma página, aberta no navegador do celular (Android/Chrome), muda de aparência sozinha quando a tela é estreita. Não é um aplicativo separado nem outra base de dados: é o mesmo programa e os mesmos dados.
+Como funciona: barra fixa embaixo com Início, Gestão (administradores), Calendário, Publicações e "Mais ⋯". Em "Mais" ficam Processos, Histórico, Risco de penhora, Filtros, Adicionar, Equipe, Configurações, Aparência e Sobre. A tela Sobre (licença, termos, privacidade, créditos, versão) está sempre ali.
+Listas (Processos, Publicações, Filtros, Equipe) aparecem como cartões em vez de tabelas. Janelas abrem em tela cheia. Botões e campos são maiores. No Calendário, os filtros ficam recolhidos no botão "Filtros".
+Para o celular alcançar o programa é preciso que o computador esteja ligado e acessível (rede/servidor: versão 0.8.7). Instalar como ícone na tela inicial também fica para a 0.8.7 (exige HTTPS).
+Limites: testado em tela simulada (360×800 e 412×915), não em aparelho real. Tabelas largas de Gestão rolam para o lado. Configurações é longa no celular: use com calma. Se algo ficar ruim, avise qual tela e o que aconteceu.
