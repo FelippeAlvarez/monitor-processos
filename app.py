@@ -661,6 +661,42 @@ def _desc_vinculo(v):
     return base + (f" - motivo: {v['motivo']}" if v.get("motivo") else "")
 
 
+def r_vinc_sugestoes(h):
+    h.json(vinculos.sugerir(CTX.banco))
+
+
+def r_vinc_sug_aceitar(h):
+    c = h.corpo()
+    itens = c.get("itens") or []
+    if not isinstance(itens, list) or not itens or len(itens) > 100:
+        return h.json({"erro": "Envie de 1 a 100 sugestões."}, 400)
+    criados, erros = [], []
+    for it in itens:
+        try:
+            v = vinculos.criar(CTX.banco, it.get("a"), it.get("b"), str(it.get("tipo") or ""), it.get("motivo"), h.usuario["nome"], origem="sugestao")
+        except agenda.ErroAgenda as e:
+            erros.append({"a": it.get("a"), "b": it.get("b"), "erro": str(e)})
+            continue
+        criados.append(v["id"])
+        h.auditar("vinculo_criado", f"{_desc_vinculo(v)} (sugestão aceita) | em {_quando()} por {h.usuario['nome']}")
+    h.json({"ok": True, "criados": len(criados), "erros": erros})
+
+
+def r_vinc_sug_recusar(h):
+    itens = h.corpo().get("itens") or []
+    if not isinstance(itens, list) or not itens or len(itens) > 200:
+        return h.json({"erro": "Envie de 1 a 200 sugestões."}, 400)
+    n = vinculos.recusar(CTX.banco, itens, h.usuario["nome"])
+    h.auditar("vinculo_sugestao_recusada", f"{n} sugestão(ões) recusada(s) | em {_quando()} por {h.usuario['nome']}")
+    h.json({"ok": True, "recusadas": n})
+
+
+def r_vinc_diagnostico(h):
+    texto = vinculos.relatorio_diagnostico(CTX.banco, (CTX.sobre or {}).get("versao", ""))
+    nome = "diagnostico-vinculos-" + dt.datetime.now().strftime("%Y%m%d-%H%M") + ".txt"
+    h.enviar(texto.encode("utf-8"), "text/plain; charset=utf-8", cabecalhos={"Content-Disposition": f'attachment; filename="{nome}"'})
+
+
 def r_vinculos_proc(h, pid):
     if not _pid_ok(h, pid):
         return
@@ -1170,6 +1206,10 @@ ROTAS = [
     ("GET", r"/api/penhora/sugestoes", r_penhora_sugestoes, "usu"),
     ("GET", r"/api/processos/(\d+)/historico", r_historico, "usu"),
     ("GET", r"/api/processos/(\d+)/vinculos", r_vinculos_proc, "usu"),
+    ("GET", r"/api/vinculos/sugestoes", r_vinc_sugestoes, "usu"),
+    ("POST", r"/api/vinculos/sugestoes/aceitar", r_vinc_sug_aceitar, "usu"),
+    ("POST", r"/api/vinculos/sugestoes/recusar", r_vinc_sug_recusar, "usu"),
+    ("GET", r"/api/vinculos/diagnostico", r_vinc_diagnostico, "usu"),
     ("POST", r"/api/vinculos", r_vinculo_add, "usu"),
     ("POST", r"/api/vinculos/(\d+)", r_vinculo_edit, "usu"),
     ("DELETE", r"/api/vinculos/(\d+)", r_vinculo_del, "usu"),

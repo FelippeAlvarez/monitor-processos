@@ -13,6 +13,10 @@ Regras:
     só guarda a relação e o atalho para abrir o outro processo.
   - Remover é "soft": o vínculo some das telas mas fica no banco (permite desfazer) e na auditoria.
 """
+import datetime as dt
+import re
+import unicodedata
+
 import datajud
 from agenda import ErroAgenda, agora
 
@@ -35,6 +39,14 @@ CREATE TABLE IF NOT EXISTS processo_vinculos(
   alterado_em TEXT,
   removido_em TEXT,
   removido_por TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS processo_vinculos_recusas(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  a_numero TEXT NOT NULL,
+  b_numero TEXT NOT NULL,
+  por TEXT NOT NULL DEFAULT '',
+  em TEXT NOT NULL,
+  UNIQUE(a_numero, b_numero)
 );
 CREATE INDEX IF NOT EXISTS ix_vinc_a ON processo_vinculos(a_numero);
 CREATE INDEX IF NOT EXISTS ix_vinc_b ON processo_vinculos(b_numero);
@@ -319,3 +331,185 @@ def principais_de(b, numero):
             return []
         procs = _mapa_processos(b)
         return [{"numero": n, "apelido": (procs.get(n) or {}).get("apelido") or ""} for n in sorted(_sobe(_pais(vs), numero))]
+
+
+# ================================================================ v0.8.5: sugestões a partir dos textos já guardados
+# Só LÊ andamentos (DataJud) e publicações (DJEN) que já estão no banco. Nada é vinculado sem a aceitação de uma pessoa.
+_FILHO = ("processo de origem", "autos de origem", "originari", "autos principais", "processo principal", "apensad", "apenso ao",
+          "por dependencia", "dependencia ao")
+_APENSO = ("apensad", "apenso", "incidente", "embargos", "impugnacao")
+_RECURSO = ("agravo", "recurso", "apelacao", "instrumento")
+MAX_SUGESTOES = 300
+
+
+def _sem_acento(t):
+    return "".join(c for c in unicodedata.normalize("NFD", t or "") if unicodedata.category(c) != "Mn").lower()
+
+
+def _orgao(numero):
+    return numero[-4:]
+
+
+def _analisar(texto, proprio):
+    """Números CNJ válidos citados no texto (diferentes do próprio) com o contexto. Devolve lista de dicts."""
+    achados = []
+    for m in datajud.RE_CNJ_BUSCA.finditer(texto or ""):
+        try:
+            n = datajud.interpretar_numero(m.group(0))["numero"]
+        except datajud.ErroNumero:
+            continue
+        if n == proprio:
+            continue
+        ini, fim = max(0, m.start() - 140), min(len(texto), m.end() + 80)
+        trecho = " ".join(texto[ini:fim].split())
+        ctx = _sem_acento(trecho)
+        cues_f = [c for c in _FILHO if c in ctx]
+        cues_a = [c for c in _APENSO if c in ctx]
+        cues_r = [c for c in _RECURSO if c in ctx]
+        if cues_a and not cues_r or any(c in ("apensad", "apenso ao") for c in cues_f):
+            tipo = "apenso"
+        elif cues_r:
+            tipo = "recurso"
+        else:
+            tipo = "correlato"
+        sentido, conf = None, "baixa"
+        if tipo != "correlato":
+            if cues_f:
+                sentido, conf = "este_filho", "alta"
+            elif tipo == "recurso" and (_orgao(n) == "0000") != (_orgao(proprio) == "0000"):
+                sentido, conf = ("este_principal" if _orgao(n) == "0000" else "este_filho"), "media"
+            else:
+                conf = "media"
+        achados.append({"numero": n, "tipo": tipo, "sentido": sentido, "confianca": conf,
+                        "pistas": cues_f + [c for c in cues_a + cues_r if c not in cues_f], "trecho": trecho[:220]})
+    return achados
+
+
+def _textos(b):
+    """[(processo_numero, processo_id, fonte, data, texto)] dos processos ativos."""
+    out = []
+    for r in b.conn.execute("""SELECT p.numero, p.id, m.nome, m.complementos, m.data_hora FROM movimentos m
+                               JOIN processos p ON p.id=m.processo_id WHERE p.ativo=1""").fetchall():
+        out.append((r["numero"], r["id"], "andamento", r["data_hora"] or "", (r["nome"] or "") + " " + (r["complementos"] or "")))
+    for r in b.conn.execute("""SELECT p.numero, p.id, x.texto, x.data_disp FROM publicacoes x
+                               JOIN processos p ON p.id=x.processo_id WHERE p.ativo=1 AND x.cancelada=0""").fetchall():
+        out.append((r["numero"], r["id"], "publicação", r["data_disp"] or "", r["texto"] or ""))
+    return out
+
+
+def _evidencias(b):
+    """Todas as ocorrências, agrupadas por par de processos. Devolve (pares, n_textos, n_processos_com_texto)."""
+    pares, usados, com_texto = {}, 0, set()
+    for num, pid, fonte, data, texto in _textos(b):
+        if not texto.strip():
+            continue
+        usados += 1
+        com_texto.add(num)
+        for a in _analisar(texto, num):
+            if a["tipo"] != "correlato" and a["sentido"] == "este_principal":
+                fa, fb = a["numero"], num
+            elif a["tipo"] != "correlato":
+                fa, fb = num, a["numero"]          # este é o filho (ou sentido incerto: vira "este é o filho")
+            else:
+                fa, fb = tuple(sorted((num, a["numero"])))
+            chave = tuple(sorted((num, a["numero"])))
+            g = pares.setdefault(chave, {"a": fa, "b": fb, "tipo": a["tipo"], "confianca": a["confianca"],
+                                         "sentido_incerto": a["tipo"] != "correlato" and a["sentido"] is None, "evid": []})
+            ordem = {"baixa": 0, "media": 1, "alta": 2}
+            if ordem[a["confianca"]] > ordem[g["confianca"]]:
+                g.update({"a": fa, "b": fb, "tipo": a["tipo"], "confianca": a["confianca"],
+                          "sentido_incerto": a["tipo"] != "correlato" and a["sentido"] is None})
+            g["evid"].append({"em": num, "fonte": fonte, "data": (data or "")[:10], "pistas": a["pistas"], "trecho": a["trecho"]})
+    return pares, usados, len(com_texto)
+
+
+def _decididos(b):
+    """Pares já vinculados (ativos ou removidos) ou recusados: não voltam a ser sugeridos."""
+    out = set()
+    for r in b.conn.execute("SELECT a_numero, b_numero FROM processo_vinculos").fetchall():
+        out.add(tuple(sorted((r["a_numero"], r["b_numero"]))))
+    for r in b.conn.execute("SELECT a_numero, b_numero FROM processo_vinculos_recusas").fetchall():
+        out.add(tuple(sorted((r["a_numero"], r["b_numero"]))))
+    return out
+
+
+def sugerir(b):
+    with b.lock:
+        pares, n_textos, n_proc = _evidencias(b)
+        decididos = _decididos(b)
+        procs = _mapa_processos(b)
+        itens = []
+        for chave, g in pares.items():
+            if chave in decididos:
+                continue
+            itens.append({"a": g["a"], "b": g["b"], "tipo": g["tipo"], "confianca": g["confianca"],
+                          "sentido_incerto": g["sentido_incerto"], "ocorrencias": len(g["evid"]),
+                          "a_info": _outro(procs, g["a"]), "b_info": _outro(procs, g["b"]),
+                          "evidencias": g["evid"][:3]})
+        ordem = {"alta": 0, "media": 1, "baixa": 2}
+        itens.sort(key=lambda i: (ordem[i["confianca"]], -i["ocorrencias"], i["a"]))
+        return {"itens": itens[:MAX_SUGESTOES], "total": len(itens), "textos": n_textos, "processos_com_texto": n_proc}
+
+
+def recusar(b, pares, por=""):
+    n = 0
+    with b.lock:
+        for p in pares[:200]:
+            try:
+                x, y = sorted((_numero(b, p.get("a")), _numero(b, p.get("b"))))
+            except ErroAgenda:
+                continue
+            c = b.conn.execute("INSERT OR IGNORE INTO processo_vinculos_recusas(a_numero,b_numero,por,em) VALUES(?,?,?,?)",
+                               (x, y, por, agora()))
+            n += c.rowcount
+        b.conn.commit()
+    return n
+
+
+def relatorio_diagnostico(b, versao=""):
+    """Texto para você conferir (e me enviar): o que os textos guardados dizem sobre vínculos. Não grava nada."""
+    with b.lock:
+        pares, n_textos, n_proc = _evidencias(b)
+        procs = _mapa_processos(b)
+        ativos = [p for p in procs.values() if p["ativo"]]
+        sem_texto = [p for p in ativos if p["numero"] not in {e["em"] for g in pares.values() for e in g["evid"]}]
+        cont = {r["processo_id"]: (r["m"], r["pb"]) for r in b.conn.execute(
+            "SELECT p.id AS processo_id, (SELECT COUNT(*) FROM movimentos WHERE processo_id=p.id) AS m, "
+            "(SELECT COUNT(*) FROM publicacoes WHERE processo_id=p.id AND cancelada=0) AS pb FROM processos p").fetchall()}
+        vs = _ativos(b)
+        decididos = _decididos(b)
+    L = ["RELATÓRIO DE DIAGNÓSTICO DE VÍNCULOS (Monitor de Processos %s)" % versao,
+         "Gerado em %s. Lê apenas andamentos e publicações já guardados; não consulta o DJEN nem grava nada." % dt.datetime.now().strftime("%d/%m/%Y %H:%M"),
+         "ATENÇÃO: este arquivo contém trechos de publicações. Confira antes de enviar a terceiros.",
+         "",
+         "RESUMO",
+         "- Processos ativos: %d | textos analisados: %d (de %d processos com algum texto)" % (len(ativos), n_textos, n_proc),
+         "- Pares de processos citados nos textos: %d | vínculos já cadastrados: %d" % (len(pares), len(vs)),
+         "", "1) OS VÍNCULOS QUE VOCÊ JÁ CADASTROU: os textos guardados citam o outro processo?"]
+    if not vs:
+        L.append("   (nenhum vínculo cadastrado)")
+    for v in vs:
+        g = pares.get(tuple(sorted((v["a_numero"], v["b_numero"]))))
+        L.append("- %s: %s e %s -> %s" % (v["tipo"], v["a_numero"], v["b_numero"],
+                 "SIM, citado %d vez(es); sugestão seria: %s (confiança %s)" % (len(g["evid"]), g["tipo"], g["confianca"]) if g else "NÃO aparece nos textos guardados"))
+        for e in (g["evid"][:2] if g else []):
+            L.append("     [%s %s, em %s] %s" % (e["fonte"], e["data"], e["em"], e["trecho"]))
+    L += ["", "2) PARES CITADOS NOS TEXTOS (ainda sem vínculo)"]
+    n = 0
+    for chave, g in sorted(pares.items(), key=lambda kv: (-len(kv[1]["evid"]), kv[0])):
+        if chave in decididos:
+            continue
+        n += 1
+        L.append("- %s e %s | tipo sugerido: %s | confiança: %s%s | citações: %d | %s" % (
+            g["a"], g["b"], g["tipo"], g["confianca"], " | sentido incerto" if g["sentido_incerto"] else "", len(g["evid"]),
+            "o outro processo ESTÁ cadastrado" if all(x in procs for x in (g["a"], g["b"])) else "um deles NÃO está cadastrado"))
+        for e in g["evid"][:2]:
+            L.append("     [%s %s, em %s; pistas: %s] %s" % (e["fonte"], e["data"], e["em"], ", ".join(e["pistas"]) or "nenhuma", e["trecho"]))
+    if not n:
+        L.append("   (nenhum)")
+    L += ["", "3) PROCESSOS ATIVOS SEM NENHUM PAR CITADO NOS TEXTOS (andamentos / publicações guardados)"]
+    for p in sorted(sem_texto, key=lambda p: p["numero"])[:300]:
+        m, pb = cont.get(p["id"], (0, 0))
+        L.append("- %s%s: %d andamento(s), %d publicação(ões)%s" % (p["numero"], " (" + p["apelido"] + ")" if p["apelido"] else "", m, pb,
+                 "  <- SEM TEXTO NENHUM: não dá para concluir nada" if not m and not pb else ""))
+    return "\n".join(L) + "\n"

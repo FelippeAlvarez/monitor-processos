@@ -244,6 +244,18 @@
   <label for="dm-obs">Observação (opcional)</label><input id="dm-obs" maxlength="120">
   <div class="acoes" style="margin-top:12px"><button class="b" type="button" id="dm-ok">Monitorar</button><button class="b sec" type="button" id="dm-x">Cancelar</button></div>
 </form></dialog>
+<dialog id="d-vsug" style="max-width:980px;width:96vw"><form method="dialog">
+  <h3 style="margin-top:0">Sugestões de vínculo entre processos</h3>
+  <p class="mut" id="vs-resumo" style="font-size:13px"></p>
+  <div id="vs-lista" style="max-height:55vh;overflow:auto"></div>
+  <div class="acoes" style="margin-top:12px;flex-wrap:wrap">
+    <button class="b" type="button" id="vs-aceitar">Aceitar as marcadas</button>
+    <button class="b sec" type="button" id="vs-recusar">Recusar as marcadas</button>
+    <a class="b sec" href="/api/vinculos/diagnostico" id="vs-diag" title="Baixa um .txt com o que os textos guardados dizem sobre vínculos (inclusive se citam os vínculos que você já cadastrou)">Baixar relatório de diagnóstico (.txt)</a>
+    <button class="b sec" type="button" id="vs-x">Fechar</button>
+  </div>
+  <p class="mut" style="font-size:12.5px">A busca lê só andamentos e publicações já guardados (rode “Atualizar só o DJEN agora” antes). Nada é vinculado sem a sua aceitação. A sugestão é aproximada: confira o trecho, e ajuste o tipo e o sentido se precisar.</p>
+</form></dialog>
 <dialog id="d-vinc"><form method="dialog">
   <h3 style="margin-top:0" id="dv-tit">Vincular processo</h3>
   <p class="mut" id="dv-este"></p>
@@ -519,6 +531,7 @@ Esta ferramenta é apenas apoio: <b>não substitui a conferência no tribunal, a
     <button class="b sec sm" id="b-desmon-lote">Parar de monitorar os da lista…</button>
     <button class="b sec sm" id="b-inativos">Arquivar parados…</button>
     <button class="b sec sm" id="b-resp-lote">Definir responsável dos da lista…</button>
+    <button class="b sec sm" id="b-vsug" title="Procura nos textos já guardados números de processos que podem ser apensos, recursos ou correlatos">Sugestões de vínculo…</button>
   </div>
   <div class="selbar hide" id="sel-bar"><b id="sel-n"></b>
     <button class="b sm" type="button" data-selpos="executado">Penhora: cliente executado</button>
@@ -1493,6 +1506,58 @@ function quadroRel(p, itens) {
   }).join("") : '<p class="mut" style="margin:6px 0">Nenhum processo relacionado. Use “Vincular processo” para ligar apensos, recursos ou processos correlatos.</p>';
   return `<div class="acoes" style="justify-content:space-between;align-items:center"><b>Processos relacionados</b><button class="b sm sec" type="button" data-vnovo="${p.id}">Vincular processo</button></div>${alerta}${lista}`;
 }
+let VSUG = [];
+async function abrirSugestoesVinculo() {
+  $("#vs-lista").innerHTML = '<p class="mut">Procurando nos textos guardados…</p>'; $("#vs-resumo").textContent = "";
+  if (!$("#d-vsug").open) $("#d-vsug").showModal();
+  try {
+    const d = await api("/api/vinculos/sugestoes"); VSUG = d.itens || [];
+    $("#vs-resumo").textContent = `${d.textos} texto(s) de ${d.processos_com_texto} processo(s) analisado(s); ${d.total} sugestão(ões)${d.total > VSUG.length ? " (mostrando as " + VSUG.length + " mais fortes)" : ""}.`;
+    desenharSugestoesVinculo();
+  } catch (e) { $("#vs-lista").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+function nomeSug(i) { return (i.apelido ? esc(i.apelido) + " — " : "") + esc(i.numero) + (i.situacao === "nao_cadastrado" ? ' <span class="tag warn">não cadastrado</span>' : ""); }
+function desenharSugestoesVinculo() {
+  if (!VSUG.length) { $("#vs-lista").innerHTML = '<p class="mut">Nenhuma sugestão. Isso pode significar que os textos guardados não citam outros processos (ou que ainda não foram consultados). O relatório de diagnóstico mostra o detalhe.</p>'; return; }
+  const cor = { alta: "ok", media: "", baixa: "warn" };
+  $("#vs-lista").innerHTML = VSUG.map((s, k) => `<div class="rel-it" data-k="${k}" style="align-items:flex-start">
+    <label style="display:flex;gap:8px;flex:1;min-width:280px;margin:0;font-weight:400"><input type="checkbox" data-vsk="${k}">
+    <span><span class="tag ${cor[s.confianca]}">confiança ${s.confianca}</span> <span class="tag">${s.ocorrencias}x citado</span>
+      <div><b class="vs-ab">${nomeSug(s.a_info)}</b> <span class="mut">é</span> <select data-vst="${k}"><option value="apenso">apenso</option><option value="recurso">recurso</option><option value="correlato">correlato</option></select> <span class="mut vs-de">de</span> <b class="vs-ba">${nomeSug(s.b_info)}</b>
+        <button class="b sm sec" type="button" data-vsinv="${k}" title="Inverte quem é o principal">⇄</button></div>
+      ${s.sentido_incerto ? '<div class="mut" style="font-size:12.5px">O texto não deixa claro quem é o principal: confira.</div>' : ""}
+      <input data-vsm="${k}" placeholder="Razão da correlação (obrigatória se for correlato)" maxlength="300" style="width:100%;margin-top:4px;display:none">
+      ${s.evidencias.map(e => `<div class="mut" style="font-size:12.5px">«${esc(e.trecho)}» — ${esc(e.fonte)} ${e.data ? fmt(e.data) : ""}, no processo ${esc(e.em)}</div>`).join("")}</span></label></div>`).join("");
+  VSUG.forEach((s, k) => { $(`[data-vst="${k}"]`).value = s.tipo; ajustaLinhaSug(k); });
+}
+function ajustaLinhaSug(k) {
+  const t = $(`[data-vst="${k}"]`).value; $(`[data-vsm="${k}"]`).style.display = t === "correlato" ? "block" : "none";
+  $(`[data-k="${k}"] .vs-de`).textContent = t === "correlato" ? "e" : "de";
+}
+$("#b-vsug").onclick = abrirSugestoesVinculo;
+$("#vs-x").onclick = () => { $("#d-vsug").close(); depoisVinculo(); };
+$("#vs-lista").onchange = (e) => { if (e.target.dataset.vst !== undefined) ajustaLinhaSug(Number(e.target.dataset.vst)); };
+$("#vs-lista").onclick = (e) => {
+  const b = e.target.closest("[data-vsinv]"); if (!b) return;
+  const s = VSUG[Number(b.dataset.vsinv)]; [s.a, s.b] = [s.b, s.a]; [s.a_info, s.b_info] = [s.b_info, s.a_info];
+  const sel = VSUG.map((x, k) => ({ c: $(`[data-vsk="${k}"]`).checked, t: $(`[data-vst="${k}"]`).value, m: $(`[data-vsm="${k}"]`).value }));
+  desenharSugestoesVinculo(); sel.forEach((x, k) => { $(`[data-vsk="${k}"]`).checked = x.c; $(`[data-vst="${k}"]`).value = x.t; $(`[data-vsm="${k}"]`).value = x.m; ajustaLinhaSug(k); });
+};
+function marcadasSug() { return VSUG.map((s, k) => ({ s, k })).filter(x => $(`[data-vsk="${x.k}"]`).checked); }
+$("#vs-aceitar").onclick = async () => {
+  const m = marcadasSug(); if (!m.length) { aviso("Marque ao menos uma sugestão."); return; }
+  const itens = m.map(x => ({ a: x.s.a, b: x.s.b, tipo: $(`[data-vst="${x.k}"]`).value, motivo: $(`[data-vsm="${x.k}"]`).value }));
+  try {
+    const r = await api("/api/vinculos/sugestoes/aceitar", "POST", { itens });
+    aviso(`${r.criados} vínculo(s) criado(s)` + (r.erros.length ? `; ${r.erros.length} não criado(s): ${r.erros[0].erro}` : "."));
+    await abrirSugestoesVinculo(); carregarLista();
+  } catch (e) { aviso(e.message); }
+};
+$("#vs-recusar").onclick = async () => {
+  const m = marcadasSug(); if (!m.length) { aviso("Marque ao menos uma sugestão."); return; }
+  if (!(await confirmar(`Recusar ${m.length} sugestão(ões)? Elas não voltarão a ser sugeridas.`))) return;
+  try { await api("/api/vinculos/sugestoes/recusar", "POST", { itens: m.map(x => ({ a: x.s.a, b: x.s.b })) }); aviso("Sugestões recusadas."); await abrirSugestoesVinculo(); } catch (e) { aviso(e.message); }
+};
 let VINC = null;
 function abrirVinculo(pid, item) {
   const p = LISTA.find(x => x.id === pid); if (!p) return;

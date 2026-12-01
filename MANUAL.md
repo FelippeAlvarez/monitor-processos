@@ -496,3 +496,19 @@ Limites e cuidados:
 - Ainda não há sugestão automática de vínculos (prevista para a v0.8.5, sempre dependendo da sua aceitação).
 - Um processo com vários vínculos mostra todos; um processo pode ter mais de um principal, se você assim registrar.
 - Esta versão foi testada com dados fictícios (inclusive com os números de processo que você informou como exemplo), não com consultas reais ao CNJ.
+
+
+41. SUGESTÕES DE VÍNCULO E RELATÓRIO DE DIAGNÓSTICO (v0.8.5)
+
+O que faz: procura, nos andamentos (DataJud) e nas publicações (DJEN) que o programa JÁ guardou, números de outros processos citados no texto, e sugere vínculos (apenso, recurso ou correlato). Não consulta nada na internet: use antes "Atualizar só o DJEN agora" para trazer publicações novas.
+Como usar: aba Processos > "Sugestões de vínculo…". Cada sugestão mostra os dois processos, o tipo sugerido, o sentido (quem é o principal, com o botão ⇄ para inverter), a confiança (alta, média ou baixa), quantas vezes o número foi citado e o trecho do texto. Marque as que quiser e use "Aceitar as marcadas" (antes, ajuste o tipo, o sentido e, no correlato, a razão) ou "Recusar as marcadas" (a recusa é lembrada e o par não volta a ser sugerido). Nada é vinculado sem a sua aceitação. Vínculos aceitos ficam marcados como "sugestão aceita" no quadro e na auditoria, e podem ser editados e desfeitos como os manuais.
+Como o programa decide (aproximado):
+- Procura números no padrão CNJ com dígito verificador válido, diferentes do próprio processo.
+- Lê o trecho em volta do número: "processo de origem", "autos principais", "apensado ao" indicam que o processo do texto é o apenso/recurso do número citado (confiança alta); "agravo", "recurso", "apelação" sugerem recurso; "apenso", "embargos", "incidente" sugerem apenso. Quando só um dos dois números é de 2º grau do TJRJ (final .0000) e o texto fala em recurso, o de 2º grau é o recurso (confiança média). Sem nenhuma pista, a sugestão sai como correlato com confiança baixa.
+- Só lê processos ativos. Pares já vinculados (ou vinculados e desfeitos) ou recusados não voltam.
+Relatório de diagnóstico (.txt): botão "Baixar relatório de diagnóstico" na mesma janela. Mostra (1) para cada vínculo que você cadastrou, se os textos guardados citam o outro processo (é o teste de quanto a leitura automática ajudaria), (2) os pares citados nos textos e ainda sem vínculo e (3) os processos sem nenhum texto guardado, para você não confundir "sem vínculo" com "sem dados". O arquivo contém trechos de publicações: confira antes de enviar a alguém.
+Limites e cuidados:
+- A leitura é por palavras-chave e erra: um número citado pode ser de um precedente ou de outro caso, e o sentido (quem é o principal) pode vir invertido. Por isso a aceitação é sua, e a confiança baixa/média pede conferência do trecho.
+- O DJEN só traz comunicações de intimação: se o texto de um recurso não cita o processo de origem, o programa não tem como descobrir. O vínculo manual continua sendo o caminho principal.
+- Mostra, no máximo, as 300 sugestões mais fortes de cada vez.
+- Esta versão foi testada com textos fictícios. A taxa de acerto com seus processos reais só se conhece rodando o relatório de diagnóstico.
