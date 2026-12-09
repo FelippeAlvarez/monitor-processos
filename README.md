@@ -14,6 +14,7 @@ Programa local (Windows/Linux/macOS, Python 3.9+, apenas biblioteca padrão) que
 - **Processos relacionados (v0.8.4)**: vínculos entre principal, apensos, recursos e correlatos, com quadro no Histórico, alerta ao principal, desfazer e auditoria com data e hora (MANUAL, seção 40).
 - **Sugestões de vínculo e diagnóstico (v0.8.5)**: lê andamentos e publicações já guardados, sugere apensos/recursos/correlatos para você aceitar, editar ou recusar, e gera relatório .txt de diagnóstico (MANUAL, seção 41).
 - **Modo celular (v0.8.6)**: barra inferior, listas em cartões, janelas em tela cheia; mesma base de dados (ver MANUAL, seção 42).
+- **v0.8.6.1**: botões A−/A+ para o tamanho do texto (app inteiro, 85% a 150%) e contador "acompanhar (credor)" com explicação na aba Risco de penhora.
 - **Número do processo como link (v0.8.1)**: em todas as abas, clicar no número abre o Histórico do processo (MANUAL, seção 36).
 - **Painel de gestão (v0.8.0)**: aba Gestão (só administrador): carga da equipe, carteira, processos parados, risco/alertas e publicações do DJEN (MANUAL, seção 35).
 - **Recesso padrão 20/12 a 19/01 (v0.7.6)**: decisão do escritório; o CPC art. 220 vai até 20/01 (MANUAL, seção 34).

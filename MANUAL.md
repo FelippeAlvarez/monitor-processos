@@ -521,3 +521,11 @@ Como funciona: barra fixa embaixo com Início, Gestão (administradores), Calend
 Listas (Processos, Publicações, Filtros, Equipe) aparecem como cartões em vez de tabelas. Janelas abrem em tela cheia. Botões e campos são maiores. No Calendário, os filtros ficam recolhidos no botão "Filtros".
 Para o celular alcançar o programa é preciso que o computador esteja ligado e acessível (rede/servidor: versão 0.8.7). Instalar como ícone na tela inicial também fica para a 0.8.7 (exige HTTPS).
 Limites: testado em tela simulada (360×800 e 412×915), não em aparelho real. Tabelas largas de Gestão rolam para o lado. Configurações é longa no celular: use com calma. Se algo ficar ruim, avise qual tela e o que aconteceu.
+
+
+43. TAMANHO DO TEXTO E AJUSTES NO RISCO DE PENHORA (v0.8.6.1)
+
+Tamanho do texto: botões "A−" e "A+" no cabeçalho (ao lado do seu nome) mudam o app inteiro, em 8 passos de 85% a 150%. O padrão (100%) ficou um pouco maior que antes (base de 16 px, textos de apoio com no mínimo 13 px). O passo escolhido fica guardado neste navegador, ou seja, vale por aparelho: o computador e o celular são ajustados separadamente. Em Aparência, "Normal" volta a 100% e "Grande" vai a 120%. Também continua valendo Ctrl + roda do mouse (zoom do navegador), que amplia a página inteira.
+Limite: em 150% as tabelas largas rolam para o lado no celular, e o rótulo "Publicações" da barra inferior pode aparecer abreviado.
+
+Risco de penhora: os níveis crítico, alto, médio e baixo só contam processos em que o nosso cliente é o EXECUTADO. Para o EXEQUENTE (credor) aparecem a situação no cartão ("acompanhar" ou "oportunidade") e, agora, o contador "acompanhar (credor)". Quando nenhum processo está marcado como executado, uma frase explica por que os níveis estão em zero.

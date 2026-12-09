@@ -8,31 +8,30 @@
   /* ===== tokens: estilo (claro | classico) x modo (light | dark) ===== */
   :root { --bg:#f3f5f8; --card:#fff; --tx:#1b2433; --mut:#5b6578; --bd:#e1e5ec; --ac:#1f5f98; --btn:#1f5f98; --ok:#1d6b47; --warn:#94600a; --err:#a8332a; --new:#c0392b;
           --hd:#fff; --hd-tx:#1b2433; --hd-bd:#e1e5ec; --gold:#2f77b8; --av-bg:#e1edf9; --av-tx:#1d5fa8; --rad:12px; --rb:9px;
-          --fonte:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --tam:15px; color-scheme:light; }
+          --fonte:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --tam:16px; --e:1; color-scheme:light; }
   html[data-modo="dark"] { --bg:#0b1119; --card:#131b27; --tx:#e8ecf5; --mut:#a6aca9; --bd:#2b3646; --ac:#7db4e6; --btn:#1d5a8a; --ok:#5fc796; --warn:#f0b758; --err:#ff8f86; --new:#ff8f86;
           --hd:#000; --hd-tx:#fff; --hd-bd:#2b3646; --gold:#6aaee6; --av-bg:#13273f; --av-tx:#8fbbe0; color-scheme:dark; }
   html[data-estilo="classico"] { --bg:#fbfaf5; --card:#fffefb; --tx:#232b2e; --mut:#5f6664; --bd:#d9cfbb; --ac:#0a2f4c; --btn:#0a2f4c; --ok:#1d6b47; --warn:#94600a; --err:#a8332a;
           --hd:#101319; --hd-tx:#fff; --hd-bd:#c7a160; --gold:#c7a160; --av-bg:#f6efdf; --av-tx:#6b5530; --rad:18px; --rb:999px;
           --fonte:"Noto Serif","Source Serif 4",Georgia,"Times New Roman",serif; }
   html[data-estilo="classico"][data-modo="dark"] { --bg:#0b1119; --card:#131b27; --tx:#ece8dd; --mut:#a6aca9; --bd:#2b3646; --ac:#d4b070; --btn:#1d5a8a; --hd:#000; --hd-bd:#d4b070; --gold:#d4b070; --av-bg:#2a2314; --av-tx:#d4b070; }
-  html[data-tam="grande"] { --tam:17px; }
   * { box-sizing: border-box; }
-  body { margin:0; font:var(--tam)/1.45 var(--fonte); background:var(--bg); color:var(--tx); }
-  .num { font-family:ui-monospace, Consolas, monospace; font-size:13px; white-space:nowrap; }
+  body { margin:0; font:calc(var(--tam) * var(--e))/1.45 var(--fonte); background:var(--bg); color:var(--tx); }
+  .num { font-family:ui-monospace, Consolas, monospace; font-size:calc(13px * var(--e)); white-space:nowrap; }
   /* cabeçalho */
   header { background:var(--hd); color:var(--hd-tx); padding:8px 20px; border-bottom:1px solid var(--hd-bd); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
   html[data-estilo="classico"] header { border-bottom:4px solid var(--gold); }
   header .marca { display:flex; align-items:center; gap:14px; }
-  header h1 { margin:0; font-size:16px; font-weight:600; }
+  header h1 { margin:0; font-size:calc(16px * var(--e)); font-weight:600; }
   header h1 .mut { color:inherit; opacity:.65; font-weight:400; }
   .lg { height:40px; width:auto; display:block; mix-blend-mode:lighten; }
   html[data-modo="light"]:not([data-estilo="classico"]) .lg { filter:invert(1) hue-rotate(180deg); mix-blend-mode:multiply; }
   .sep { width:1px; height:28px; background:currentColor; opacity:.25; }
-  header .usr { font-size:13px; display:flex; gap:8px; align-items:center; }
-  header .usr button { background:transparent; color:inherit; border:1px solid currentColor; opacity:.85; border-radius:var(--rb); padding:3px 12px; cursor:pointer; font:inherit; font-size:13px; }
+  header .usr { font-size:calc(13px * var(--e)); display:flex; gap:8px; align-items:center; }
+  header .usr button { background:transparent; color:inherit; border:1px solid currentColor; opacity:.85; border-radius:var(--rb); padding:3px 12px; cursor:pointer; font:inherit; font-size:calc(13px * var(--e)); }
   header .usr button:hover { opacity:1; }
-  .av { width:30px; height:30px; border-radius:50%; background:var(--av-bg); color:var(--av-tx); display:grid; place-items:center; font-weight:700; font-size:12px; border:1px solid var(--gold); }
-  .aviso { background:#e1edf9; color:#1d5fa8; padding:7px 20px; font-size:12.5px; border-bottom:1px solid var(--bd); }
+  .av { width:30px; height:30px; border-radius:50%; background:var(--av-bg); color:var(--av-tx); display:grid; place-items:center; font-weight:700; font-size:calc(13px * var(--e)); border:1px solid var(--gold); }
+  .aviso { background:#e1edf9; color:#1d5fa8; padding:7px 20px; font-size:calc(13px * var(--e)); border-bottom:1px solid var(--bd); }
   html[data-estilo="classico"] .aviso { background:#f6efdf; color:#6b5530; }
   html[data-modo="dark"] .aviso { background:#13273f; color:#8fbbe0; }
   html[data-estilo="classico"][data-modo="dark"] .aviso { background:#2a2314; color:#d4b070; }
@@ -43,18 +42,18 @@
   main { padding:18px 20px 40px; max-width:1100px; margin:0 auto; }
   .card { background:var(--card); border:1px solid var(--bd); border-radius:var(--rad); padding:14px 16px; margin-bottom:14px; box-shadow:0 1px 2px rgba(20,25,35,.04); }
   .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:14px; }
-  .cards .card { margin:0; } .cards b { display:block; font-size:24px; }
-  .cards .card.dest { border-left:4px solid var(--c); } .cards .card.dest b { font-size:30px; }
+  .cards .card { margin:0; } .cards b { display:block; font-size:calc(24px * var(--e)); }
+  .cards .card.dest { border-left:4px solid var(--c); } .cards .card.dest b { font-size:calc(30px * var(--e)); }
   :root { --pubcor:#c98a1b; --movcor:#2a6fb0; } html[data-modo="dark"] { --pubcor:#e0a84a; --movcor:#6aaee6; }
   .gi { margin-bottom:0; align-items:start; } .gi > .card { margin-bottom:14px; }
   .cards .card.clic { cursor:pointer; } .cards .card.clic:hover { filter:brightness(.97); border-color:var(--ac); }
-  .cards .card small { display:block; color:var(--mut); font-size:12.5px; margin-top:2px; }
-  .brr { display:flex; align-items:center; gap:8px; margin:5px 0; font-size:13.5px; } .brr .rot { width:92px; flex:none; color:var(--mut); } .brr .tr { flex:1; background:var(--bd); border-radius:99px; height:10px; overflow:hidden; display:flex; } .brr .tr i { display:block; height:10px; } .brr .v { width:48px; text-align:right; flex:none; font-variant-numeric:tabular-nums; }
-  .lst { list-style:none; margin:8px 0 0; padding:0; } .lst li { padding:7px 0; border-top:1px solid var(--bd); font-size:13.5px; cursor:pointer; } .lst li:first-child { border-top:0; } .lst li:hover { background:color-mix(in srgb,var(--ac) 7%,transparent); }
-  .lst .t { display:flex; justify-content:space-between; gap:8px; } .lst .mut { font-size:12.5px; }
-  #i-serie svg { width:100%; height:auto; display:block; } #i-serie text { fill:var(--mut); font-size:10px; font-family:inherit; }
+  .cards .card small { display:block; color:var(--mut); font-size:calc(13px * var(--e)); margin-top:2px; }
+  .brr { display:flex; align-items:center; gap:8px; margin:5px 0; font-size:calc(14px * var(--e)); } .brr .rot { width:92px; flex:none; color:var(--mut); } .brr .tr { flex:1; background:var(--bd); border-radius:99px; height:10px; overflow:hidden; display:flex; } .brr .tr i { display:block; height:10px; } .brr .v { width:48px; text-align:right; flex:none; font-variant-numeric:tabular-nums; }
+  .lst { list-style:none; margin:8px 0 0; padding:0; } .lst li { padding:7px 0; border-top:1px solid var(--bd); font-size:calc(14px * var(--e)); cursor:pointer; } .lst li:first-child { border-top:0; } .lst li:hover { background:color-mix(in srgb,var(--ac) 7%,transparent); }
+  .lst .t { display:flex; justify-content:space-between; gap:8px; } .lst .mut { font-size:calc(13px * var(--e)); }
+  #i-serie svg { width:100%; height:auto; display:block; } #i-serie text { fill:var(--mut); font-size:calc(12px * var(--e)); font-family:inherit; }
   .lg-pt { display:inline-block; width:10px; height:10px; border-radius:2px; margin:0 3px 0 10px; vertical-align:-1px; }
-  table.mini { width:100%; border-collapse:collapse; font-size:13.5px; margin-top:6px; } table.mini th { text-align:left; color:var(--mut); font-weight:500; padding:4px 6px 4px 0; } table.mini td { padding:5px 6px 5px 0; border-top:1px solid var(--bd); } table.mini td.n, table.mini th.n { text-align:right; }
+  table.mini { width:100%; border-collapse:collapse; font-size:calc(14px * var(--e)); margin-top:6px; } table.mini th { text-align:left; color:var(--mut); font-weight:500; padding:4px 6px 4px 0; } table.mini td { padding:5px 6px 5px 0; border-top:1px solid var(--bd); } table.mini td.n, table.mini th.n { text-align:right; }
   .d-info { --c:var(--ac); } .d-warn { --c:var(--warn); } .d-err { --c:var(--err); } .d-ok { --c:var(--ok); }
   /* botões */
   button.b { background:var(--btn); color:#fff; border:1px solid var(--btn); border-radius:var(--rb); padding:8px 16px; cursor:pointer; font:inherit; }
@@ -66,33 +65,33 @@
   button.b:disabled { opacity:.5; cursor:default; }
   a.b { display:inline-block; background:var(--btn); color:#fff; border:1px solid var(--btn); border-radius:var(--rb); padding:8px 16px; cursor:pointer; font:inherit; text-decoration:none; }
   a.b.sec { background:transparent; color:var(--ac); border:1px solid var(--bd); } a.b.sec:hover { background:color-mix(in srgb,var(--ac) 8%,transparent); border-color:var(--ac); }
-  a.b.sm { padding:3px 11px; font-size:13px; }
-  button.sm { padding:3px 11px; font-size:13px; }
+  a.b.sm { padding:3px 11px; font-size:calc(13px * var(--e)); }
+  button.sm { padding:3px 11px; font-size:calc(13px * var(--e)); }
   /* tabelas e etiquetas */
   table { width:100%; border-collapse:collapse; }
   th, td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--bd); vertical-align:top; }
-  th { color:var(--mut); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.05em; }
+  th { color:var(--mut); font-weight:600; font-size:calc(13px * var(--e)); text-transform:uppercase; letter-spacing:.05em; }
   tbody tr:hover td { background:color-mix(in srgb,var(--ac) 4%,transparent); }
   a.plink { color:var(--ac); text-decoration:none; border-bottom:1px dotted currentColor; cursor:pointer; } a.plink:hover { text-decoration:underline; border-bottom-color:transparent; }
-  .ddq .dl { display:flex; gap:10px; padding:3px 0; font-size:13.5px; } .ddq .dl .lc { flex:0 0 130px; color:var(--mut); } @media (max-width:640px) { .ddq .dl { flex-direction:column; gap:0; } .ddq .dl .lc { flex:none; } }
-  .badge { display:inline-block; background:var(--new); color:#fff; border-radius:10px; padding:0 8px; font-size:12px; font-weight:600; }
-  .ok { color:var(--ok); } .warn { color:var(--warn); } .err { color:var(--err); } .mut { color:var(--mut); font-size:13px; }
-  .st { display:inline-block; padding:1px 10px; border-radius:99px; font-size:12.5px; font-weight:500; background:color-mix(in srgb,var(--mut) 14%,transparent); }
+  .ddq .dl { display:flex; gap:10px; padding:3px 0; font-size:calc(14px * var(--e)); } .ddq .dl .lc { flex:0 0 130px; color:var(--mut); } @media (max-width:640px) { .ddq .dl { flex-direction:column; gap:0; } .ddq .dl .lc { flex:none; } }
+  .badge { display:inline-block; background:var(--new); color:#fff; border-radius:10px; padding:0 8px; font-size:calc(13px * var(--e)); font-weight:600; }
+  .ok { color:var(--ok); } .warn { color:var(--warn); } .err { color:var(--err); } .mut { color:var(--mut); font-size:calc(13px * var(--e)); }
+  .st { display:inline-block; padding:1px 10px; border-radius:99px; font-size:calc(13px * var(--e)); font-weight:500; background:color-mix(in srgb,var(--mut) 14%,transparent); }
   .st.ok { background:color-mix(in srgb,var(--ok) 15%,transparent); } .st.warn { background:color-mix(in srgb,var(--warn) 16%,transparent); } .st.err { background:color-mix(in srgb,var(--err) 14%,transparent); }
-  .tag { display:inline-block; border:1px solid var(--warn); color:var(--warn); border-radius:10px; padding:0 8px; font-size:12px; }
+  .tag { display:inline-block; border:1px solid var(--warn); color:var(--warn); border-radius:10px; padding:0 8px; font-size:calc(13px * var(--e)); }
   input, textarea, select { width:100%; padding:8px 10px; border:1px solid var(--bd); border-radius:calc(var(--rb) > 20px ? 20px : var(--rb)); font:inherit; background:var(--bg); color:var(--tx); }
   select { width:auto; } input[type=checkbox], input[type=radio] { width:auto; }
   input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-visible { outline:2px solid var(--gold); outline-offset:1px; }
-  label { display:block; margin:10px 0 4px; font-weight:600; font-size:13px; }
+  label { display:block; margin:10px 0 4px; font-weight:600; font-size:calc(13px * var(--e)); }
   .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; } @media (max-width:640px) { .grid2 { grid-template-columns:1fr; } }
-  .mov td { font-size:13px; } .mov tr.n td { background:rgba(217,45,32,.08); }
+  .mov td { font-size:calc(13px * var(--e)); } .mov tr.n td { background:rgba(217,45,32,.08); }
   .acoes { display:flex; gap:6px; flex-wrap:wrap; }
-  pre.doc { white-space:pre-wrap; font:13px/1.5 ui-monospace, Consolas, monospace; background:var(--bg); padding:12px; border-radius:8px; max-height:420px; overflow:auto; }
+  pre.doc { white-space:pre-wrap; font:calc(13px * var(--e))/1.5 ui-monospace, Consolas, monospace; background:var(--bg); padding:12px; border-radius:8px; max-height:420px; overflow:auto; }
   .hide { display:none; }
   .pub { border:1px solid var(--bd); border-radius:calc(var(--rad) - 4px); padding:10px 12px; margin-bottom:10px; background:var(--card); }
   .pub.n { border-left:4px solid var(--new); }
   .pub.c { opacity:.6; }
-  .pub .tx { white-space:pre-wrap; margin-top:8px; font-size:14px; max-height:none; }
+  .pub .tx { white-space:pre-wrap; margin-top:8px; font-size:calc(14px * var(--e)); max-height:none; }
   body:not(.adm) .so-adm { display:none !important; }
   #login { position:fixed; inset:0; background:var(--bg); z-index:50; display:flex; align-items:flex-start; justify-content:center; padding:40px 16px; overflow:auto; }
   #login .card { width:100%; max-width:380px; }
@@ -105,24 +104,24 @@
   /* agenda (v0.7.0) */
   .cal-bar { display:flex; gap:8px; align-items:end; flex-wrap:wrap; margin-bottom:10px; }
   .cal-bar > div { min-width:0; }
-  .cal-mes { font-size:18px; font-weight:600; min-width:150px; text-align:center; }
+  .cal-mes { font-size:calc(18px * var(--e)); font-weight:600; min-width:150px; text-align:center; }
   .cal-mes::first-letter, .cal-lista .dia::first-letter { text-transform:uppercase; }
   .cal-grade { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); border-top:1px solid var(--bd); border-left:1px solid var(--bd); background:var(--card); }
-  .cal-grade .sem { padding:5px; font-size:12px; color:var(--mut); text-align:center; border-right:1px solid var(--bd); border-bottom:1px solid var(--bd); background:color-mix(in srgb,var(--mut) 8%,transparent); }
+  .cal-grade .sem { padding:5px; font-size:calc(13px * var(--e)); color:var(--mut); text-align:center; border-right:1px solid var(--bd); border-bottom:1px solid var(--bd); background:color-mix(in srgb,var(--mut) 8%,transparent); }
   .cal-dia { min-height:98px; padding:3px; border-right:1px solid var(--bd); border-bottom:1px solid var(--bd); cursor:pointer; overflow:hidden; }
   .cal-dia:hover { background:color-mix(in srgb,var(--ac) 6%,transparent); }
   .cal-dia.fora { opacity:.5; }
   .cal-dia.fer { background:color-mix(in srgb,var(--warn) 12%,transparent); }
   .cal-dia.rec { background:color-mix(in srgb,var(--mut) 14%,transparent); }
   .cal-dia.fds { background:color-mix(in srgb,var(--mut) 7%,transparent); }
-  .cal-dia .n { font-size:12.5px; color:var(--mut); display:flex; justify-content:space-between; gap:4px; }
+  .cal-dia .n { font-size:calc(13px * var(--e)); color:var(--mut); display:flex; justify-content:space-between; gap:4px; }
   .cal-dia.hoje .n b { background:var(--ac); color:#fff; border-radius:99px; padding:0 7px; }
-  .cal-dia .fn { font-size:10.5px; color:var(--warn); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .ev { display:block; margin-top:2px; padding:1px 5px; border-radius:4px; font-size:12px; line-height:1.35; border-left:4px solid var(--c,var(--ac)); background:color-mix(in srgb,var(--c,var(--ac)) 14%,var(--card)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; }
+  .cal-dia .fn { font-size:calc(12px * var(--e)); color:var(--warn); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ev { display:block; margin-top:2px; padding:1px 5px; border-radius:4px; font-size:calc(13px * var(--e)); line-height:1.35; border-left:4px solid var(--c,var(--ac)); background:color-mix(in srgb,var(--c,var(--ac)) 14%,var(--card)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; }
   .ev.atr { border-left-color:var(--err); background:color-mix(in srgb,var(--err) 16%,var(--card)); color:var(--err); font-weight:600; }
   .ev.concluido { opacity:.55; text-decoration:line-through; }
   .ev.cancelado { opacity:.45; text-decoration:line-through; font-style:italic; }
-  .cal-mais { font-size:11.5px; color:var(--mut); margin-top:2px; }
+  .cal-mais { font-size:calc(12px * var(--e)); color:var(--mut); margin-top:2px; }
   .cal-lista .dia { margin:14px 0 4px; font-weight:600; }
   .cal-lista .dia.atr { color:var(--err); }
   .cal-lista .it { display:flex; gap:10px; align-items:baseline; padding:6px 8px; border:1px solid var(--bd); border-left:5px solid var(--c,var(--ac)); border-radius:6px; margin-bottom:4px; cursor:pointer; background:var(--card); }
@@ -136,42 +135,43 @@
   .lemb label { display:inline-flex; gap:5px; align-items:center; margin:0; font-weight:400; }
   .linha2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   .linha3 { display:grid; grid-template-columns:1.2fr 1fr 1.4fr; gap:10px; }
-  @media (max-width:640px){ .linha2,.linha3 { grid-template-columns:1fr; } .cal-dia { min-height:64px; } .ev { font-size:11px; } }
+  @media (max-width:640px){ .linha2,.linha3 { grid-template-columns:1fr; } .cal-dia { min-height:64px; } .ev { font-size:calc(12px * var(--e)); } }
   /* histórico (v0.7.1) */
   .tl { position:relative; margin:10px 0 0 8px; padding-left:20px; border-left:2px solid var(--bd); }
   .tl .it { position:relative; margin:0 0 10px; padding:8px 10px; border:1px solid var(--bd); border-radius:8px; background:var(--card); }
   .tl .it::before { content:""; position:absolute; left:-28px; top:14px; width:10px; height:10px; border-radius:50%; background:var(--c,var(--ac)); border:2px solid var(--bg); }
   .tl .it .cab { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; }
-  .tl .it .tx { white-space:pre-wrap; margin-top:4px; font-size:14px; }
+  .tl .it .tx { white-space:pre-wrap; margin-top:4px; font-size:calc(14px * var(--e)); }
   .tl .it .tx.cur { max-height:4.4em; overflow:hidden; }
   .tl .it.cancelado, .tl .it.concluido { opacity:.65; }
-  .tl .src { font-size:12px; font-weight:600; letter-spacing:.02em; text-transform:uppercase; }
+  .tl .src { font-size:calc(13px * var(--e)); font-weight:600; letter-spacing:.02em; text-transform:uppercase; }
   .tl-mes { margin:16px 0 6px -8px; font-weight:600; color:var(--mut); }
   .hc { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
   /* risco de penhora */
-  .rk { display:inline-block; padding:1px 9px; border-radius:99px; font-size:12px; font-weight:600; border:1px solid currentColor; }
+  .rk { display:inline-block; padding:1px 9px; border-radius:99px; font-size:calc(13px * var(--e)); font-weight:600; border:1px solid currentColor; }
   .rk.critico { color:var(--err); background:color-mix(in srgb,var(--err) 14%,transparent); }
   .rk.alto { color:var(--warn); background:color-mix(in srgb,var(--warn) 16%,transparent); }
   .rk.medio { color:var(--gold); }
-  .rk.baixo, .rk.acompanhar { color:var(--mut); }
+  .rk.baixo { color:var(--mut); }
+  .rk.acompanhar { color:var(--ac); background:color-mix(in srgb,var(--ac) 12%,transparent); }
   .rk.oportunidade { color:var(--ok); background:color-mix(in srgb,var(--ok) 12%,transparent); }
   .pn { border:1px solid var(--bd); border-left:5px solid var(--mut); border-radius:8px; padding:10px 12px; margin-bottom:8px; background:var(--card); }
   .pn.critico { border-left-color:var(--err); } .pn.alto { border-left-color:var(--warn); } .pn.medio { border-left-color:var(--gold); } .pn.oportunidade { border-left-color:var(--ok); }
-  .pn ul { margin:6px 0 0 18px; padding:0; } .pn li { margin:3px 0; font-size:13.5px; }
+  .pn ul { margin:6px 0 0 18px; padding:0; } .pn li { margin:3px 0; font-size:calc(14px * var(--e)); }
   .pt-lin { display:grid; grid-template-columns:1fr 112px 168px 34px; gap:6px; margin-bottom:6px; align-items:center; }
   .pt-lin.adv { grid-template-columns:1fr 112px 168px 34px; }
   .pt-lin input,.pt-lin select { width:100%; min-width:0; }
-  .pt-cab { font-size:12px; color:var(--mut); display:grid; grid-template-columns:1fr 112px 168px 34px; gap:6px; margin:6px 0 2px; }
+  .pt-cab { font-size:calc(13px * var(--e)); color:var(--mut); display:grid; grid-template-columns:1fr 112px 168px 34px; gap:6px; margin:6px 0 2px; }
   .pt-cab.adv { grid-template-columns:1fr 112px 168px 34px; }
   .ddgrid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  .qd { font-size:13px; margin-top:3px; } .qd .lc { color:var(--ok); font-weight:600; }
+  .qd { font-size:calc(13px * var(--e)); margin-top:3px; } .qd .lc { color:var(--ok); font-weight:600; }
   @media (max-width:640px){ .pt-lin,.pt-lin.adv { grid-template-columns:1fr 1fr 40px; } .pt-lin > input:first-child { grid-column:1 / -1; } .pt-lin.adv > input:nth-child(2) { grid-column:1 / 3; } .pt-cab,.pt-cab.adv { display:none; } .ddgrid { grid-template-columns:1fr; } }
   dialog::backdrop { background:rgba(10,15,25,.55); }
   #d-conf p { white-space:pre-wrap; margin:0 0 12px; }
   #undo { position:fixed; bottom:16px; left:16px; background:var(--tx); color:var(--bg); padding:10px 14px; border-radius:10px; max-width:420px; display:none; box-shadow:0 8px 24px rgba(10,15,35,.3); z-index:50; }
   #undo button { margin-left:10px; background:var(--bg); color:var(--tx); border-color:var(--bg); }
   .selbar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:8px 10px; margin-bottom:10px; border:1px solid var(--gold); border-radius:10px; background:color-mix(in srgb,var(--gold) 10%,transparent); }
-  .pn-sel { font-size:12.5px; padding:3px 6px; }
+  .pn-sel { font-size:calc(13px * var(--e)); padding:3px 6px; }
   tr.fam td:first-child { box-shadow: inset 3px 0 0 var(--gold); }
   .rel-it { display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:space-between; padding:8px 0; border-top:1px solid var(--bd); }
   .rel-alerta { padding:8px 10px; margin:8px 0; border:1px solid var(--gold); border-radius:10px; background:color-mix(in srgb,var(--gold) 10%,transparent); }
@@ -182,37 +182,38 @@
   .opt { all:unset; box-sizing:border-box; cursor:pointer; display:block; background:var(--card); border:2px solid var(--bd); border-radius:var(--rad); padding:12px; font:inherit; color:var(--tx); }
   .opt:hover { border-color:var(--mut); } .opt[aria-checked="true"] { border-color:var(--gold); }
   .opt .tt { display:flex; align-items:center; gap:8px; margin:10px 0 2px; font-weight:600; }
-  .opt .ck { margin-left:auto; width:20px; height:20px; border-radius:50%; border:2px solid var(--bd); display:grid; place-items:center; font-size:12px; color:#fff; }
+  .opt .ck { margin-left:auto; width:20px; height:20px; border-radius:50%; border:2px solid var(--bd); display:grid; place-items:center; font-size:calc(13px * var(--e)); color:#fff; }
   .opt[aria-checked="true"] .ck { background:var(--gold); border-color:var(--gold); } .opt[aria-checked="true"] .ck::after { content:"✓"; }
   .pv { height:110px; border-radius:8px; overflow:hidden; border:1px solid #d9cfbb; }
   .pv .ph { height:30px; display:flex; align-items:center; padding:0 10px; } .pv .ph img { height:16px; display:block; }
-  .pv .pb { padding:10px; font-size:12px; } .pv .bt { display:inline-block; color:#fff; padding:3px 12px; margin-top:6px; }
+  .pv .pb { padding:10px; font-size:calc(13px * var(--e)); } .pv .bt { display:inline-block; color:#fff; padding:3px 12px; margin-top:6px; }
   .pv.c { background:#fbfaf5; font-family:Georgia,serif; } .pv.c .ph { background:#101319; border-bottom:3px solid #c7a160; } .pv.c .ph img { filter:none !important; mix-blend-mode:lighten; } .pv.c .bt { background:#0a2f4c; border-radius:99px; }
   .pv.l { background:#f3f5f8; border-color:#e1e5ec; font-family:Arial,sans-serif; } .pv.l .ph { background:#fff; border-bottom:1px solid #e1e5ec; } .pv.l .ph img { filter:invert(1) hue-rotate(180deg) !important; mix-blend-mode:multiply; } .pv.l .bt { background:#1f5f98; border-radius:7px; }
   .seg { display:inline-flex; gap:4px; background:color-mix(in srgb,var(--mut) 14%,transparent); border-radius:calc(var(--rb) > 14px ? 14px : var(--rb)); padding:4px; }
   .seg button { border:0; background:none; padding:7px 16px; border-radius:calc(var(--rb) > 12px ? 12px : var(--rb)); cursor:pointer; color:var(--mut); font:inherit; }
   .seg button[aria-checked="true"] { background:var(--card); color:var(--tx); font-weight:600; box-shadow:0 1px 3px rgba(0,0,0,.2); }
 
+  .tamb { display:inline-flex; gap:4px; } .tamb button { min-width:36px; padding:4px 8px; font-weight:600; } .tamb button:disabled { opacity:.4; cursor:default; }
   /* v0.8.6 — modo celular */
   #nav-mais, #mais { display:none; }
   @media (max-width:700px) {
-    header { padding:6px 12px; gap:6px; } header .marca { gap:8px; } .lg { height:28px; } .sep { display:none; } header h1 { font-size:14px; }
-    header .usr { font-size:12px; gap:6px; flex-wrap:wrap; } header .usr button { padding:6px 10px; min-height:34px; } #usr-nome { display:none; }
-    .aviso { padding:5px 12px; font-size:11px; line-height:1.35; }
+    header { padding:6px 12px; gap:6px; } header .marca { gap:8px; } .lg { height:28px; } .sep { display:none; } header h1 { font-size:calc(14px * var(--e)); }
+    header .usr { font-size:calc(13px * var(--e)); gap:6px; flex-wrap:wrap; } header .usr button { padding:6px 10px; min-height:34px; } #usr-nome { display:none; }
+    .aviso { padding:5px 12px; font-size:calc(12px * var(--e)); line-height:1.35; }
     main { padding:12px 12px 96px; }
     nav { position:fixed; left:0; right:0; bottom:0; z-index:60; padding:0 0 env(safe-area-inset-bottom); gap:0; flex-wrap:nowrap; border-top:1px solid var(--bd); border-bottom:0; box-shadow:0 -2px 8px rgba(10,15,35,.12); }
-    nav button { display:none; flex:1 1 0; min-width:0; min-height:56px; padding:6px 2px; font-size:12px; text-align:center; border-bottom:0; border-top:3px solid transparent; margin:0; }
+    nav button { display:none; flex:1 1 0; min-width:0; min-height:56px; padding:6px 1px; font-size:calc(13px * min(var(--e), 1.1)); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:center; border-bottom:0; border-top:3px solid transparent; margin:0; }
     nav button.on, nav button.mais-on { border-color:var(--gold); }
     nav button.pri, nav button#nav-mais { display:block; }
     nav button .badge { margin-left:2px; }
     #mais { position:fixed; left:0; right:0; bottom:calc(56px + env(safe-area-inset-bottom)); z-index:59; background:var(--card); border-top:1px solid var(--bd); box-shadow:0 -6px 18px rgba(10,15,35,.25); padding:6px 8px; max-height:60vh; overflow:auto; }
     #mais:not(.hide) { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
-    #mais button { text-align:left; background:transparent; color:var(--tx); border:1px solid var(--bd); border-radius:var(--rb); padding:12px; min-height:48px; font:inherit; font-size:14px; }
+    #mais button { text-align:left; background:transparent; color:var(--tx); border:1px solid var(--bd); border-radius:var(--rb); padding:12px; min-height:48px; font:inherit; font-size:calc(14px * var(--e)); }
     #mais button.on { border-color:var(--gold); color:var(--ac); font-weight:600; }
     body:not(.adm) #mais .so-adm { display:none !important; }
     /* toque */
     button.b { min-height:42px; padding:9px 14px; } button.b.sm { min-height:38px; padding:7px 12px; }
-    input:not([type=checkbox]):not([type=radio]), select, textarea { font-size:16px; min-height:40px; max-width:100%; }
+    input:not([type=checkbox]):not([type=radio]), select, textarea { font-size:calc(16px * var(--e)); min-height:40px; max-width:100%; }
     input[type=checkbox], input[type=radio] { width:20px; height:20px; }
     .acoes { gap:8px; }
     .acoes > input, .acoes > select { flex:1 1 100%; min-width:0 !important; }
@@ -233,7 +234,10 @@
   @media (max-width:700px) {
     .so-desk { display:none !important; } .so-cel { display:inline-block; }
     #cal-filtros { display:none; } #cal-filtros.aberto { display:flex; } #cal-filtros > div { flex:1 1 100%; } #cal-filtros > div > * { width:100%; }
-    .cal-bar > div { min-width:0; }
+    .seg { flex-wrap:wrap; max-width:100%; } .seg button { padding:7px 12px; }
+    table { max-width:100%; } .card > table, section > table, .tw table, #t-inicio table, #t-gestao table { display:block; overflow-x:auto; }
+    .grid2 { grid-template-columns:minmax(0,1fr) !important; } .grid2 > *, .card { min-width:0; max-width:100%; }
+    .cal-bar > div { min-width:0; } .cards { grid-template-columns:repeat(2, minmax(0, 1fr)); } .cards > * { min-width:0; overflow-wrap:anywhere; }
     .acoes > input, .acoes > select { flex:1 1 100% !important; min-width:0 !important; }
     #t-painel td:last-child .b { min-height:36px; padding:6px 10px; }
   }
@@ -291,7 +295,7 @@
 </form></dialog>
 <dialog id="d-vsug" style="max-width:980px;width:96vw"><form method="dialog">
   <h3 style="margin-top:0">Sugestões de vínculo entre processos</h3>
-  <p class="mut" id="vs-resumo" style="font-size:13px"></p>
+  <p class="mut" id="vs-resumo" style="font-size:calc(13px * var(--e))"></p>
   <div id="vs-lista" style="max-height:55vh;overflow:auto"></div>
   <div class="acoes" style="margin-top:12px;flex-wrap:wrap">
     <button class="b" type="button" id="vs-aceitar">Aceitar as marcadas</button>
@@ -299,7 +303,7 @@
     <a class="b sec" href="/api/vinculos/diagnostico" id="vs-diag" title="Baixa um .txt com o que os textos guardados dizem sobre vínculos (inclusive se citam os vínculos que você já cadastrou)">Baixar relatório de diagnóstico (.txt)</a>
     <button class="b sec" type="button" id="vs-x">Fechar</button>
   </div>
-  <p class="mut" style="font-size:12.5px">A busca lê só andamentos e publicações já guardados (rode “Atualizar só o DJEN agora” antes). Nada é vinculado sem a sua aceitação. A sugestão é aproximada: confira o trecho, e ajuste o tipo e o sentido se precisar.</p>
+  <p class="mut" style="font-size:calc(13px * var(--e))">A busca lê só andamentos e publicações já guardados (rode “Atualizar só o DJEN agora” antes). Nada é vinculado sem a sua aceitação. A sugestão é aproximada: confira o trecho, e ajuste o tipo e o sentido se precisar.</p>
 </form></dialog>
 <dialog id="d-vinc"><form method="dialog">
   <h3 style="margin-top:0" id="dv-tit">Vincular processo</h3>
@@ -313,7 +317,7 @@
   <div id="dv-sent-box"><label for="dv-sent">Sentido</label><select id="dv-sent" style="width:100%;padding:8px"></select></div>
   <label for="dv-outro">Outro processo</label><input id="dv-outro" list="dl-proc" style="width:100%" placeholder="Escolha na lista ou digite o número CNJ completo" autocomplete="off">
   <label for="dv-motivo" id="dv-motivo-rot">Observação (opcional)</label><input id="dv-motivo" maxlength="300" style="width:100%">
-  <p class="mut" id="dv-ajuda" style="font-size:12.5px"></p>
+  <p class="mut" id="dv-ajuda" style="font-size:calc(13px * var(--e))"></p>
   <div class="acoes" style="margin-top:12px"><button class="b" type="button" id="dv-ok">Salvar</button><button class="b sec" type="button" id="dv-x">Cancelar</button></div>
 </form></dialog>
 <dialog id="d-dados" style="max-width:820px"><form method="dialog">
@@ -369,7 +373,7 @@
   <div class="lemb" id="ev-lemb"></div>
   <p class="mut" id="ev-aviso-lemb" style="margin:4px 0 0">Os lembretes saem no resumo diário por e-mail (configurado em Configurações) e como alarme no arquivo .ics. O e-mail só é enviado com o computador ligado e o Monitor aberto.</p>
   <p class="mut hide" id="ev-situacao" style="margin:8px 0 0"></p>
-  <details id="ev-logbox" class="hide" style="margin-top:8px"><summary class="mut">Histórico do evento</summary><div id="ev-log" class="mut" style="font-size:12.5px"></div></details>
+  <details id="ev-logbox" class="hide" style="margin-top:8px"><summary class="mut">Histórico do evento</summary><div id="ev-log" class="mut" style="font-size:calc(13px * var(--e))"></div></details>
   <div class="acoes" style="margin-top:14px">
     <button class="b" type="button" id="ev-salvar">Salvar</button>
     <button class="b sec" type="button" id="ev-concluir">Concluir</button>
@@ -393,7 +397,7 @@
 <dialog id="d-prazo"><form method="dialog">
   <h3 style="margin-top:0">Calcular prazo (dias úteis)</h3>
   <p class="mut" id="dz-proc"></p>
-  <p class="warn" style="font-size:13px" id="dz-aviso">Ferramenta de apoio: não substitui a conferência nos portais do tribunal nem a análise do advogado.</p>
+  <p class="warn" style="font-size:calc(13px * var(--e))" id="dz-aviso">Ferramenta de apoio: não substitui a conferência nos portais do tribunal nem a análise do advogado.</p>
   <div class="grid2">
     <div><label for="dz-data">Data de disponibilização no DJEN</label><input id="dz-data" type="date"></div>
     <div><label for="dz-dias">Prazo, em dias úteis</label><input id="dz-dias" type="number" min="1" max="400" inputmode="numeric" placeholder="ex.: 15"></div>
@@ -402,7 +406,7 @@
   <div id="dz-res" class="hide" style="margin-top:12px"></div>
 </form></dialog>
 <header><div class="marca"><img class="lg" alt="ASA — Alvarez de Sá Advocacia"><span class="sep"></span><h1>Monitor de Processos <span class="mut" id="ver"></span></h1></div>
-  <div class="usr hide" id="usr"><span class="av" id="usr-av"></span><span id="usr-nome"></span><button id="b-conta">Alterar senha</button><button id="b-sair">Sair</button></div></header>
+  <div class="usr hide" id="usr"><span class="tamb" role="group" aria-label="Tamanho do texto"><button id="b-menos" type="button" title="Diminuir o texto" aria-label="Diminuir o texto">A−</button><button id="b-mais" type="button" title="Aumentar o texto" aria-label="Aumentar o texto">A+</button></span><span class="av" id="usr-av"></span><span id="usr-nome"></span><button id="b-conta">Alterar senha</button><button id="b-sair">Sair</button></div></header>
 <div class="aviso"><b>Atenção:</b> movimentações vêm do DataJud (metadados, com defasagem) e publicações do DJEN (Comunica PJe).
 Esta ferramenta é apenas apoio: <b>não substitui a conferência no tribunal, as intimações oficiais nem o controle de prazos.</b></div>
 <nav id="nav">
@@ -446,7 +450,7 @@ Esta ferramenta é apenas apoio: <b>não substitui a conferência no tribunal, a
     <div class="card"><b>Equipe</b> <span class="mut">(processos monitorados e publicações novas por responsável)</span><div id="i-resp"></div></div>
     <div class="card"><b>Atenção</b><div id="i-aten"></div></div>
   </div>
-  <p class="mut" style="font-size:12.5px">Os números contam só processos ativos. Publicações iguais enviadas a várias partes contam uma vez. Andamentos vêm do DataJud (com defasagem); o gráfico usa a data do andamento/da disponibilização.</p>
+  <p class="mut" style="font-size:calc(13px * var(--e))">Os números contam só processos ativos. Publicações iguais enviadas a várias partes contam uma vez. Andamentos vêm do DataJud (com defasagem); o gráfico usa a data do andamento/da disponibilização.</p>
 </section>
 <section id="t-gestao" class="hide">
   <div class="acoes" style="margin-bottom:12px;align-items:end">
@@ -455,7 +459,7 @@ Esta ferramenta é apenas apoio: <b>não substitui a conferência no tribunal, a
     <span class="mut" id="g-quando"></span>
   </div>
   <div class="cards" id="g-cards"></div>
-  <div class="card"><b>Publicações do DJEN</b> <span class="mut">(publicações iguais enviadas a várias partes contam uma vez)</span><div class="cards" id="g-pub-cards" style="margin-top:8px"></div><div class="grid2 gi"><div><b style="font-size:13.5px">Disponibilizadas nos últimos 7 dias</b><div id="g-pub-serie"></div></div><div id="g-pub-obs" class="mut"></div></div></div>
+  <div class="card"><b>Publicações do DJEN</b> <span class="mut">(publicações iguais enviadas a várias partes contam uma vez)</span><div class="cards" id="g-pub-cards" style="margin-top:8px"></div><div class="grid2 gi"><div><b style="font-size:calc(14px * var(--e))">Disponibilizadas nos últimos 7 dias</b><div id="g-pub-serie"></div></div><div id="g-pub-obs" class="mut"></div></div></div>
   <div class="card"><b>Carga da equipe</b> <span class="mut">(compromissos em aberto, publicações a tratar e processos por responsável)</span><div style="overflow-x:auto"><table id="g-equipe"></table></div></div>
   <div class="grid2 gi">
     <div class="card"><b>Risco e alertas</b><div id="g-alertas"></div></div>
@@ -464,11 +468,11 @@ Esta ferramenta é apenas apoio: <b>não substitui a conferência no tribunal, a
   <div class="card"><b>Processos parados</b> <span class="mut" id="g-par-leg"></span><div style="overflow-x:auto"><table id="g-parados"></table></div></div>
   <div class="card"><b>Carteira de processos</b>
     <div class="grid2 gi" style="margin-top:8px">
-      <div><b style="font-size:13.5px">Por cliente</b> <span class="mut" id="g-cli-n"></span><div id="g-cli"></div></div>
-      <div><b style="font-size:13.5px">Por tribunal</b><div id="g-trib"></div><b style="font-size:13.5px;display:block;margin-top:14px">Por classe</b><div id="g-cla"></div></div>
+      <div><b style="font-size:calc(14px * var(--e))">Por cliente</b> <span class="mut" id="g-cli-n"></span><div id="g-cli"></div></div>
+      <div><b style="font-size:calc(14px * var(--e))">Por tribunal</b><div id="g-trib"></div><b style="font-size:calc(14px * var(--e));display:block;margin-top:14px">Por classe</b><div id="g-cla"></div></div>
     </div>
   </div>
-  <p class="mut" style="font-size:12.5px">Painel só para administradores; apenas leitura. "Parado" considera só processos monitorados e já consultados com sucesso, pela data mais recente entre o último andamento e a última publicação. Andamentos vêm do DataJud, com defasagem, e a publicação só existe se o DJEN a registrou: processo sem andamento ou publicação não entra na lista, aparece como "sem dados".</p>
+  <p class="mut" style="font-size:calc(13px * var(--e))">Painel só para administradores; apenas leitura. "Parado" considera só processos monitorados e já consultados com sucesso, pela data mais recente entre o último andamento e a última publicação. Andamentos vêm do DataJud, com defasagem, e a publicação só existe se o DJEN a registrou: processo sem andamento ou publicação não entra na lista, aparece como "sem dados".</p>
 </section>
 <section id="t-historico" class="hide">
   <div class="cal-bar">
@@ -492,7 +496,7 @@ Esta ferramenta é apenas apoio: <b>não substitui a conferência no tribunal, a
     <div id="h-lista" class="tl"></div>
     <div class="acoes" style="margin-top:6px"><button class="b sec" id="h-mais" type="button">Carregar mais antigos</button></div>
   </div>
-  <p class="mut" style="font-size:12.5px">Andamentos vêm do DataJud (com defasagem) e publicações do DJEN; publicações idênticas aparecem uma vez. Esta tela só mostra o que o programa já guardou — nada é consultado ao CNJ ao abrir. As datas e prazos agendados são os informados pela equipe.</p>
+  <p class="mut" style="font-size:calc(13px * var(--e))">Andamentos vêm do DataJud (com defasagem) e publicações do DJEN; publicações idênticas aparecem uma vez. Esta tela só mostra o que o programa já guardou — nada é consultado ao CNJ ao abrir. As datas e prazos agendados são os informados pela equipe.</p>
 </section>
 <section id="t-penhora" class="hide">
   <div class="aviso" style="margin-bottom:10px"><b>Ferramenta de apoio, leitura aproximada.</b> O programa procura palavras-chave nos andamentos e publicações guardados e pode errar para mais ou para menos: confira sempre nos autos. A finalidade é <b>orientar o cliente e negociar acordo</b> antes de um bloqueio; não é para orientar movimentação de bens (alienar ou onerar bens depois da citação pode ser fraude à execução — CPC, art. 792).</div>
@@ -549,7 +553,7 @@ Esta ferramenta é apenas apoio: <b>não substitui a conferência no tribunal, a
   </div>
   <datalist id="dl-proc"></datalist>
   <div id="cal-corpo"></div>
-  <p class="mut" style="font-size:12.5px">Em vermelho: compromissos em aberto com data vencida. Fundo amarelo: feriado; cinza: recesso forense (CPC, art. 220) — conforme o calendário de Configurações. As datas dos eventos são informadas por você (a data calculada de um prazo é só sugestão e deve ser conferida). Os lembretes escolhidos em cada evento saem no resumo diário por e-mail (só com o computador ligado e o Monitor aberto); para prazo fatal, use também o Exportar .ics no celular.</p>
+  <p class="mut" style="font-size:calc(13px * var(--e))">Em vermelho: compromissos em aberto com data vencida. Fundo amarelo: feriado; cinza: recesso forense (CPC, art. 220) — conforme o calendário de Configurações. As datas dos eventos são informadas por você (a data calculada de um prazo é só sugestão e deve ser conferida). Os lembretes escolhidos em cada evento saem no resumo diário por e-mail (só com o computador ligado e o Monitor aberto); para prazo fatal, use também o Exportar .ics no celular.</p>
 </section>
 <section id="t-painel" class="hide">
   <div class="cards">
@@ -561,11 +565,11 @@ Esta ferramenta é apenas apoio: <b>não substitui a conferência no tribunal, a
     <div class="card"><span class="mut">Publicações novas (filtros)</span><b id="c-oab">0</b></div>
     <div class="card dest d-err"><span class="mut">Com erro</span><b id="c-erros">0</b></div>
     <div class="card"><span class="mut">Não constam no DataJud</span><b id="c-nao">0</b></div>
-    <div class="card"><span class="mut">Última consulta</span><b id="c-ult" style="font-size:15px">—</b></div>
+    <div class="card"><span class="mut">Última consulta</span><b id="c-ult" style="font-size:calc(15px * var(--e))">—</b></div>
   </div>
   <div class="card hide" id="vr-card"><b>Varredura diária</b> <span class="mut" id="vr-txt"></span>
     <div style="background:var(--bd);border-radius:99px;height:9px;margin-top:8px"><div id="vr-barra" style="background:linear-gradient(90deg,var(--btn),var(--gold));height:9px;border-radius:99px;width:0"></div></div>
-    <p class="warn hide" id="vr-aviso" style="font-size:13px;margin:8px 0 0"></p></div>
+    <p class="warn hide" id="vr-aviso" style="font-size:calc(13px * var(--e));margin:8px 0 0"></p></div>
   <div class="acoes" style="margin-bottom:12px">
     <button class="b" id="b-consultar">Consultar monitorados agora</button>
     <button class="b" id="b-consultar-dje" title="Atualiza só as publicações (DJEN) e os filtros de OAB/CPF/texto, sem consultar o DataJud">Atualizar só o DJEN agora</button>
@@ -645,7 +649,7 @@ Esta ferramenta é apenas apoio: <b>não substitui a conferência no tribunal, a
       <div><label for="o-num" id="o-num-l">Número da OAB (só dígitos; letra final opcional)</label><input id="o-num" placeholder="123456"></div>
       <div id="o-uf-box"><label for="o-uf">UF</label><select id="o-uf" style="width:100%;padding:8px"></select></div>
     </div>
-    <p class="warn hide" id="o-aviso" style="font-size:13px">CPF/CNPJ e texto são buscados <b>dentro do texto</b> das publicações: só aparecem as que citam o termo
+    <p class="warn hide" id="o-aviso" style="font-size:calc(13px * var(--e))">CPF/CNPJ e texto são buscados <b>dentro do texto</b> das publicações: só aparecem as que citam o termo
     (despachos curtos costumam trazer só o nome da parte). Pode perder publicações; use como alerta adicional.</p>
     <label for="o-rot">Identificação (opcional, só para você)</label><input id="o-rot" placeholder="ex.: Fulano">
     <div class="acoes" style="margin-top:10px"><button class="b" id="b-oab-add">Cadastrar filtro</button><span class="mut" id="o-res" style="align-self:center"></span></div>
@@ -822,7 +826,7 @@ Esta ferramenta é apenas apoio: <b>não substitui a conferência no tribunal, a
     </div>
     <div class="acoes"><button class="b" id="dg-go">Consultar o DJEN</button><button class="b sec" id="dg-copia" disabled>Copiar resultado</button></div>
     <p class="mut" id="dg-info"></p>
-    <textarea id="dg-saida" readonly rows="10" style="width:100%;font-family:monospace;font-size:12px" aria-label="Resultado do diagnóstico"></textarea>
+    <textarea id="dg-saida" readonly rows="10" style="width:100%;font-family:monospace;font-size:calc(13px * var(--e))" aria-label="Resultado do diagnóstico"></textarea>
   </div>
 </section>
 
@@ -910,6 +914,18 @@ const perguntar = (texto, padrao = "", o = {}) => dialogo({ titulo: o.titulo || 
 
 // ---- aparência (preferência de cada usuário: servidor; cópia local só para o primeiro desenho e a tela de login)
 let APAR = { estilo: "claro", modo: "auto", tam: "normal" };
+const ESCALAS = [0.85, 0.92, 1, 1.1, 1.2, 1.3, 1.4, 1.5];
+let ESC = 1;
+try { const e = parseFloat(localStorage.getItem("escala")); if (ESCALAS.includes(e)) ESC = e; else if ((JSON.parse(localStorage.getItem("aparencia") || "{}")).tam === "grande") ESC = 1.1; } catch (e) {}
+function aplicarEscala() {
+  document.documentElement.style.setProperty("--e", ESC);
+  const i = ESCALAS.indexOf(ESC), mn = $("#b-menos"), ma = $("#b-mais");
+  if (mn) { mn.disabled = i <= 0; mn.title = "Diminuir o texto (agora " + Math.round(ESC * 100) + "%)"; }
+  if (ma) { ma.disabled = i >= ESCALAS.length - 1; ma.title = "Aumentar o texto (agora " + Math.round(ESC * 100) + "%)"; }
+  try { localStorage.setItem("escala", String(ESC)); } catch (e) {}
+}
+function mudarEscala(d) { const i = ESCALAS.indexOf(ESC) + d; if (i >= 0 && i < ESCALAS.length) { ESC = ESCALAS[i]; APAR.tam = ESC > 1 ? "grande" : "normal"; aplicarEscala(); aplicarAparencia(); } }
+
 try { const l = JSON.parse(localStorage.getItem("aparencia") || "{}"); if (l.estilo) APAR = { ...APAR, ...l }; } catch (e) {}
 function aplicarAparencia() {
   const r = document.documentElement, auto = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches;
@@ -917,16 +933,18 @@ function aplicarAparencia() {
   document.querySelectorAll("[data-estilo]:not(html)").forEach(b => b.setAttribute("aria-checked", b.dataset.estilo === APAR.estilo));
   document.querySelectorAll("[data-modo]:not(html)").forEach(b => b.setAttribute("aria-checked", b.dataset.modo === APAR.modo));
   document.querySelectorAll("[data-tam]:not(html)").forEach(b => b.setAttribute("aria-checked", b.dataset.tam === APAR.tam));
+  aplicarEscala();
   try { localStorage.setItem("aparencia", JSON.stringify(APAR)); } catch (e) {}
 }
 if (window.matchMedia) matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (APAR.modo === "auto") aplicarAparencia(); });
 $("#t-aparencia").onclick = async (e) => {
   const b = e.target.closest("button[role=radio]"); if (!b) return;
-  if (b.dataset.estilo) APAR.estilo = b.dataset.estilo; if (b.dataset.modo) APAR.modo = b.dataset.modo; if (b.dataset.tam) APAR.tam = b.dataset.tam;
+  if (b.dataset.estilo) APAR.estilo = b.dataset.estilo; if (b.dataset.modo) APAR.modo = b.dataset.modo; if (b.dataset.tam) { APAR.tam = b.dataset.tam; ESC = APAR.tam === "grande" ? 1.2 : 1; }
   aplicarAparencia();
   try { await api("/api/aparencia", "POST", APAR); $("#ap-msg").textContent = "Escolha salva no seu usuário."; }
   catch (er) { $("#ap-msg").textContent = "Não foi possível salvar no servidor: " + er.message; }
 };
+$("#b-menos").onclick = () => mudarEscala(-1); $("#b-mais").onclick = () => mudarEscala(1);
 aplicarAparencia();
 
 // ---- Início (dashboard)
@@ -960,7 +978,7 @@ function quadroDados(p) {
     ${linha("Classe (DataJud)", esc(p.classe || ""))}${linha("Tribunal", esc(String(p.alias || "").replace("api_publica_", "").toUpperCase()))}
     ${linha("Pasta", esc(p.pasta || ""))}${linha("Responsável", esc(p.responsavel_nome || "sem responsável"))}${linha("Penhora", seletorPenhora(p.id, p.posicao || ""))}${linha("Monitoramento", mon)}
     ${linha("Última consulta", `DataJud: ${fmtUtc(p.ultima_consulta)} · DJEN: ${fmtUtc(p.dje_consulta)}`)}</div>
-    ${p.dados_editados ? '<div class="mut" style="font-size:12.5px;margin-top:4px">Há dados editados manualmente neste processo.</div>' : ""}`;
+    ${p.dados_editados ? '<div class="mut" style="font-size:calc(13px * var(--e));margin-top:4px">Há dados editados manualmente neste processo.</div>' : ""}`;
 }
 // número do processo como link para a aba Histórico (v0.8.1)
 function linkProc(pid, numero) { return pid ? `<a href="#" class="plink" data-plink="${pid}" title="Abrir o histórico deste processo">${esc(numero)}</a>` : esc(numero); }
@@ -1016,7 +1034,7 @@ async function carregarDashboard() {
   $("#i-serie-leg").innerHTML = '<span class="lg-pt" style="background:var(--movcor)"></span>andamentos<span class="lg-pt" style="background:var(--pubcor)"></span>publicações';
   const tot = Math.max(1, pb.situacao.nova + pb.situacao.analise + pb.situacao.tratada);
   $("#i-sit").innerHTML = `<div class="brr"><span class="tr" style="height:14px">${["nova", "analise", "tratada"].map(k => `<i style="width:${100 * pb.situacao[k] / tot}%;background:${SIT_COR[k]};height:14px" title="${SIT_ROT[k]}: ${pb.situacao[k]}"></i>`).join("")}</span></div>` +
-    `<div style="font-size:13.5px">${["nova", "analise", "tratada"].map(k => `<span class="lg-pt" style="background:${SIT_COR[k]};margin-left:0;margin-right:4px"></span>${SIT_ROT[k]}: <b>${pb.situacao[k]}</b>`).join(" &nbsp; ")}</div>`;
+    `<div style="font-size:calc(14px * var(--e))">${["nova", "analise", "tratada"].map(k => `<span class="lg-pt" style="background:${SIT_COR[k]};margin-left:0;margin-right:4px"></span>${SIT_ROT[k]}: <b>${pb.situacao[k]}</b>`).join(" &nbsp; ")}</div>`;
   $("#i-trib").innerHTML = barras(d.tribunais.map(t => ({ rot: t.alias.toUpperCase(), v: t.total })), "var(--ac)");
   $("#i-mov").innerHTML = d.ultimas_movimentacoes.length ? `<ul class="lst">${d.ultimas_movimentacoes.map(x => `<li data-mov="${x.pid}"><div class="t"><b>${nomeProc(x)}</b><span class="mut">${fmt(x.data_hora)}</span></div><div>${esc(x.nome)}</div><div class="mut num">${linkProc(x.pid, x.numero)}</div></li>`).join("")}</ul>` : '<p class="mut">Nenhum andamento novo.</p>';
   $("#i-pub").innerHTML = d.ultimas_publicacoes.length ? `<ul class="lst">${d.ultimas_publicacoes.map(x => `<li data-pub="1"><div class="t"><b>${nomeProc(x)}${x.copias > 1 ? ` <span class="mut">×${x.copias}</span>` : ""}</b><span class="mut">${fmt(x.data_disp)}</span></div><div class="mut">${esc(x.tipo_com)} · ${esc(x.orgao)}${x.responsavel_nome ? " · " + esc(x.responsavel_nome) : ""}</div><div>${esc(x.trecho)}${x.trecho.length >= 170 ? "…" : ""}</div></li>`).join("")}</ul>` : '<p class="mut">Nenhuma publicação nova.</p>';
@@ -1152,7 +1170,7 @@ function desenharCalculo() {
   const dif = $("#ev-data").value && EV_CALC.vencimento && $("#ev-data").value !== EV_CALC.vencimento;
   box.innerHTML = `<b>Prazo calculado pelo programa:</b> ${EV_CALC.dias} dias úteis → <b>${dataBr(EV_CALC.vencimento)}</b> <span class="mut">(sugestão: confira nos autos antes de confiar)</span>
     ${dif ? `<div class="warn">A data deste evento (${dataBr($("#ev-data").value)}) é diferente da calculada — vale a data do evento.</div>` : ""}
-    <details style="margin-top:4px"><summary class="mut">Memória de cálculo</summary><ol style="margin:6px 0 0 18px;padding:0;font-size:13px">${(EV_CALC.memoria || []).map(m => `<li>${esc(m)}</li>`).join("")}</ol><div class="mut" style="font-size:12px">${esc(EV_CALC.aviso || "")}</div></details>`;
+    <details style="margin-top:4px"><summary class="mut">Memória de cálculo</summary><ol style="margin:6px 0 0 18px;padding:0;font-size:calc(13px * var(--e))">${(EV_CALC.memoria || []).map(m => `<li>${esc(m)}</li>`).join("")}</ol><div class="mut" style="font-size:calc(13px * var(--e))">${esc(EV_CALC.aviso || "")}</div></details>`;
 }
 $("#ev-data").addEventListener("input", desenharCalculo);
 function lembMarcados() { return [...document.querySelectorAll("#ev-lemb input:checked")].map(x => Number(x.value)); }
@@ -1277,7 +1295,7 @@ async function carregarHistorico(mais) {
   if (!mais) {
     HIST.cab = d; HIST.itens = d.itens;
     const p = d.processo, c = d.contagens;
-    $("#h-cab").innerHTML = `<div class="acoes" style="justify-content:space-between"><div><b style="font-size:16px">${esc(p.apelido || p.cliente || p.numero)}</b><br><span class="mut" style="font-family:monospace">${esc(p.numero)}</span>${p.cliente ? ` · ${esc(p.cliente)}` : ""}${p.pasta ? ` · pasta ${esc(p.pasta)}` : ""}</div>
+    $("#h-cab").innerHTML = `<div class="acoes" style="justify-content:space-between"><div><b style="font-size:calc(16px * var(--e))">${esc(p.apelido || p.cliente || p.numero)}</b><br><span class="mut" style="font-family:monospace">${esc(p.numero)}</span>${p.cliente ? ` · ${esc(p.cliente)}` : ""}${p.pasta ? ` · pasta ${esc(p.pasta)}` : ""}</div>
       <div class="hc"><span class="st">${c.andamento} andamento(s)</span><span class="st">${c.publicacao} publicação(ões)</span><span class="st">${c.evento} evento(s)</span><span class="st">${c.anotacao} anotação(ões)</span>${p.ativo ? "" : '<span class="st warn">arquivado</span>'}</div></div>`;
     $("#h-dados").innerHTML = d.dados ? quadroDados(d.dados) : "";
     $("#h-rel").innerHTML = quadroRel(d.processo, d.vinculos || []);
@@ -1338,7 +1356,8 @@ async function carregarPenhora() {
   const p = new URLSearchParams(); if ($("#pn-f-pos").value) p.set("posicao", $("#pn-f-pos").value); if ($("#pn-q").value.trim()) p.set("q", $("#pn-q").value.trim());
   let d; try { d = await api("/api/penhora?" + p); } catch (e) { aviso(e.message); return; }
   PEN = d.itens; const r = d.resumo, ex = r.executado;
-  $("#pn-resumo").innerHTML = [["critico", ex.critico], ["alto", ex.alto], ["medio", ex.medio], ["baixo", ex.baixo]].map(([g, n]) => `<span class="rk ${g}">${GRAU_ROT[g]}: ${n}</span>`).join("") + `<span class="rk oportunidade">oportunidades (credor): ${r.oportunidades}</span><span class="mut">${r.n_executado} como executado · ${r.n_exequente} como exequente</span>`;
+  $("#pn-resumo").innerHTML = [["critico", ex.critico], ["alto", ex.alto], ["medio", ex.medio], ["baixo", ex.baixo]].map(([g, n]) => `<span class="rk ${g}">${GRAU_ROT[g]}: ${n}</span>`).join("") + `<span class="rk oportunidade">oportunidades (credor): ${r.oportunidades}</span><span class="rk acompanhar">acompanhar (credor): ${r.acompanhar || 0}</span><span class="mut">${r.n_executado} como executado · ${r.n_exequente} como exequente</span>`
+    + (!r.n_executado && r.n_exequente ? `<p class="mut" style="flex-basis:100%;margin:4px 0 0">Os níveis crítico, alto, médio e baixo medem o risco de penhora quando o nosso cliente é o <b>executado</b>; nenhum processo está marcado assim, por isso estão em zero. Os ${r.n_exequente} processo(s) em que o cliente é <b>exequente</b> aparecem abaixo com a situação ("acompanhar" ou "oportunidade").</p>` : "");
   desenharPenhora();
 }
 function cartaoPenhora(x) {
@@ -1355,7 +1374,7 @@ function desenharPenhora() {
   if (!PEN.length) { $("#pn-lista").innerHTML = '<p class="mut">Nenhum processo na análise. Inclua acima, informando se o nosso cliente é executado ou exequente.</p>'; return; }
   if (!$("#pn-grupo").checked) { $("#pn-lista").innerHTML = PEN.map(cartaoPenhora).join(""); return; }
   const g = {}; PEN.forEach(x => (g[x.cliente || "(sem cliente informado)"] = g[x.cliente || "(sem cliente informado)"] || []).push(x));
-  $("#pn-lista").innerHTML = Object.entries(g).map(([c, xs]) => `<h3 style="margin:14px 0 6px">${esc(c)} <span class="mut" style="font-size:13px;font-weight:400">— ${xs.length} processo(s); pior grau: ${GRAU_ROT[xs[0].grau] || xs[0].grau}</span></h3>` + xs.map(cartaoPenhora).join("")).join("");
+  $("#pn-lista").innerHTML = Object.entries(g).map(([c, xs]) => `<h3 style="margin:14px 0 6px">${esc(c)} <span class="mut" style="font-size:calc(13px * var(--e));font-weight:400">— ${xs.length} processo(s); pior grau: ${GRAU_ROT[xs[0].grau] || xs[0].grau}</span></h3>` + xs.map(cartaoPenhora).join("")).join("");
 }
 $("#pn-lista").onclick = async (e) => {
   const b = e.target.closest("button"); if (!b) return; const id = Number(b.closest("[data-pn]").dataset.pn), x = PEN.find(y => y.processo_id === id);
@@ -1516,10 +1535,10 @@ async function carregarGestao() {
   const linhas = g.equipe.map(x => `<tr><td><b>${esc(x.nome)}</b></td><td class="num">${x.processos}</td><td class="num ${x.vencidos ? "err" : ""}">${x.vencidos}</td><td class="num">${x.hoje}</td><td class="num">${x.prox7}</td><td class="num">${x.pub_novas}</td><td class="num">${x.pub_analise}</td></tr>`).join("");
   $("#g-equipe").innerHTML = `<tr><th>Responsável</th><th>Processos</th><th>Vencidos</th><th>Hoje</th><th>Próx. 7 dias</th><th>Pub. novas</th><th>Pub. em análise</th></tr>` + (linhas || '<tr><td colspan="7" class="mut">Sem dados.</td></tr>');
   $("#g-alertas").innerHTML = (al.penhora.lista.length ? `<ul class="lst">${al.penhora.lista.map(x => `<li data-pen="1"><div class="t"><b>${esc(x.apelido || x.cliente || x.numero)}</b><span class="rk ${x.grau}">${GRAU_ROT[x.grau] || ""}</span></div><div class="mut">${esc(x.rotulo)}</div></li>`).join("")}</ul>` : '<p class="mut">Nenhum processo em risco crítico/alto nem oportunidade.</p>') +
-    (al.prazos_fatais.length ? `<b style="display:block;margin-top:12px;font-size:13.5px">Prazos fatais</b><ul class="lst">${al.prazos_fatais.map(x => `<li data-ag="${x.id}"><div class="t"><b>${esc(x.titulo)}</b><span class="${x.atrasado ? "err" : "warn"}">${dataBr(x.data)}${x.atrasado ? " (vencido)" : ""}</span></div><div class="mut">${esc(x.processo_apelido || x.cliente || x.processo_numero || "")}</div></li>`).join("")}</ul>` : "");
+    (al.prazos_fatais.length ? `<b style="display:block;margin-top:12px;font-size:calc(14px * var(--e))">Prazos fatais</b><ul class="lst">${al.prazos_fatais.map(x => `<li data-ag="${x.id}"><div class="t"><b>${esc(x.titulo)}</b><span class="${x.atrasado ? "err" : "warn"}">${dataBr(x.data)}${x.atrasado ? " (vencido)" : ""}</span></div><div class="mut">${esc(x.processo_apelido || x.cliente || x.processo_numero || "")}</div></li>`).join("")}</ul>` : "");
   $("#g-falhas-n").textContent = al.falhas_total ? `(${al.falhas_total}${al.falhas_total > al.falhas.length ? ", mostrando " + al.falhas.length : ""})` : "";
   $("#g-falhas").innerHTML = (al.falhas.length ? `<ul class="lst">${al.falhas.map(x => `<li data-mov="${x.id}"><div class="t"><b>${esc(x.apelido || x.cliente || x.numero)}</b></div><div class="mut">${esc(x.motivo)}</div></li>`).join("")}</ul>` : '<p class="mut">Nenhuma falha em processos monitorados.</p>') +
-    (al.oabs_com_erro.length ? `<b style="display:block;margin-top:12px;font-size:13.5px">Filtros com erro</b>${al.oabs_com_erro.map(o => `<div class="mut">${esc(o.oab)} ${esc(o.rotulo || "")} — ${esc(o.mensagem)}</div>`).join("")}` : "");
+    (al.oabs_com_erro.length ? `<b style="display:block;margin-top:12px;font-size:calc(14px * var(--e))">Filtros com erro</b>${al.oabs_com_erro.map(o => `<div class="mut">${esc(o.oab)} ${esc(o.rotulo || "")} — ${esc(o.mensagem)}</div>`).join("")}` : "");
   $("#g-par-leg").textContent = `(${pa.total} processo(s)${pa.total > pa.lista.length ? ", mostrando os " + pa.lista.length + " mais antigos" : ""})`;
   $("#g-parados").innerHTML = `<tr><th>Processo</th><th>Cliente</th><th>Tribunal</th><th>Último movimento</th><th>Dias</th><th>Responsável</th></tr>` +
     (pa.lista.map(x => `<tr data-mov="${x.id}" style="cursor:pointer"><td><b>${esc(x.apelido || x.cliente || x.numero)}</b>${x.apelido || x.cliente ? `<div class="mut num">${linkProc(x.id, x.numero)}</div>` : ""}</td><td>${esc(x.cliente)}</td><td>${esc(x.tribunal)}</td><td>${dataBr(x.ultimo)}</td><td class="num">${x.dias}</td><td>${esc(x.responsavel)}</td></tr>`).join("") || '<tr><td colspan="6" class="mut">Nenhum processo parado neste prazo.</td></tr>');
@@ -1566,7 +1585,7 @@ function quadroRel(p, itens) {
     const quem = `criado por ${esc(v.criado_por || "—")} em ${fmtUtc(v.criado_em)}${v.alterado_em ? ` · alterado por ${esc(v.alterado_por || "—")} em ${fmtUtc(v.alterado_em)}` : ""}${v.origem === "sugestao" ? " · sugestão aceita" : ""}`;
     return `<div class="rel-it" data-vid="${v.id}"><div><span class="tag">${esc(v.rotulo)}</span> <b>${num}</b>${sit}${nov}${o.apelido || o.cliente ? ` <span class="mut">— ${esc(o.apelido || o.cliente)}</span>` : ""}
       ${v.motivo ? `<div>${v.tipo === "correlato" ? "<b>Razão:</b> " : ""}${esc(v.motivo)}</div>` : ""}
-      <div class="mut" style="font-size:12.5px">${o.ultimo_mov ? "Último andamento: " + esc(o.ultimo_mov) + " (" + fmt(o.ultimo_mov_data) + ") · " : ""}${quem}</div></div>
+      <div class="mut" style="font-size:calc(13px * var(--e))">${o.ultimo_mov ? "Último andamento: " + esc(o.ultimo_mov) + " (" + fmt(o.ultimo_mov_data) + ") · " : ""}${quem}</div></div>
       <div class="acoes">${o.situacao === "nao_cadastrado" ? `<button class="b sm sec" data-vcad="${esc(o.numero)}" type="button" title="Cadastra o processo sem monitoramento diário">Cadastrar processo</button>` : ""}<button class="b sm sec" data-vedit="${v.id}" type="button">Editar</button><button class="b sm dg" data-vdel="${v.id}" type="button">Desfazer vínculo</button></div></div>`;
   }).join("") : '<p class="mut" style="margin:6px 0">Nenhum processo relacionado. Use “Vincular processo” para ligar apensos, recursos ou processos correlatos.</p>';
   return `<div class="acoes" style="justify-content:space-between;align-items:center"><b>Processos relacionados</b><button class="b sm sec" type="button" data-vnovo="${p.id}">Vincular processo</button></div>${alerta}${lista}`;
@@ -1590,9 +1609,9 @@ function desenharSugestoesVinculo() {
     <span><span class="tag ${cor[s.confianca]}">confiança ${s.confianca}</span> <span class="tag">${s.ocorrencias}x citado</span>
       <div><b class="vs-ab">${nomeSug(s.a_info)}</b> <span class="mut">é</span> <select data-vst="${k}"><option value="apenso">apenso</option><option value="recurso">recurso</option><option value="correlato">correlato</option></select> <span class="mut vs-de">de</span> <b class="vs-ba">${nomeSug(s.b_info)}</b>
         <button class="b sm sec" type="button" data-vsinv="${k}" title="Inverte quem é o principal">⇄</button></div>
-      ${s.sentido_incerto ? '<div class="mut" style="font-size:12.5px">O texto não deixa claro quem é o principal: confira.</div>' : ""}
+      ${s.sentido_incerto ? '<div class="mut" style="font-size:calc(13px * var(--e))">O texto não deixa claro quem é o principal: confira.</div>' : ""}
       <input data-vsm="${k}" placeholder="Razão da correlação (obrigatória se for correlato)" maxlength="300" style="width:100%;margin-top:4px;display:none">
-      ${s.evidencias.map(e => `<div class="mut" style="font-size:12.5px">«${esc(e.trecho)}» — ${esc(e.fonte)} ${e.data ? fmt(e.data) : ""}, no processo ${esc(e.em)}</div>`).join("")}</span></label></div>`).join("");
+      ${s.evidencias.map(e => `<div class="mut" style="font-size:calc(13px * var(--e))">«${esc(e.trecho)}» — ${esc(e.fonte)} ${e.data ? fmt(e.data) : ""}, no processo ${esc(e.em)}</div>`).join("")}</span></label></div>`).join("");
   VSUG.forEach((s, k) => { $(`[data-vst="${k}"]`).value = s.tipo; ajustaLinhaSug(k); });
 }
 function ajustaLinhaSug(k) {
@@ -1748,8 +1767,8 @@ function renderLista() {
     const [cls, txt] = nm ? ["mut", "Não monitorado diariamente"] : (SIT[p.status] || ["mut", p.status]);
     const mon = p.ativo && p.monitorar ? `<span class="tag" style="border-color:var(--ok);color:var(--ok)">monitorado${p.motivo ? ": " + MOT[p.motivo] : ""}${p.monitorar_origem === "auto" ? " (automático)" : ""}</span> ` : "";
     const oab = p.oab_status === "com" ? `<br><span class="mut">OAB aparece nas publicações${p.oab_data ? " (última em " + fmt(p.oab_data) + ")" : ""}</span>`
-              : p.oab_status === "sem" ? `<br><span class="warn" style="font-size:13px">OAB não consta nas publicações deste processo</span>` : "";
-    const avisoHtml = p.aviso ? `<div class="warn" style="font-size:13px;margin-top:4px">⚠ ${esc(p.aviso)} <button class="b sm sec" data-disp="${p.id}">Dispensar</button></div>` : "";
+              : p.oab_status === "sem" ? `<br><span class="warn" style="font-size:calc(13px * var(--e))">OAB não consta nas publicações deste processo</span>` : "";
+    const avisoHtml = p.aviso ? `<div class="warn" style="font-size:calc(13px * var(--e));margin-top:4px">⚠ ${esc(p.aviso)} <button class="b sm sec" data-disp="${p.id}">Dispensar</button></div>` : "";
     const fam = p.fam && famVisiveis[p.fam] > 1;
     return `<tr class="${fam ? "fam" : ""}">
       <td><label style="display:inline;margin:0;font-weight:400"><input type="checkbox" data-sel="${p.id}" ${SEL.has(p.id) ? "checked" : ""} aria-label="Selecionar este processo"></label> ${p.apelido ? `<b>${esc(p.apelido)}</b> ` : ""}${p.ativo ? "" : '<span class="tag">arquivado</span> '}${mon}${p.novos ? `<span class="badge">${p.novos} mov. nova(s)</span> ` : ""}${p.pub_novas ? `<span class="badge">${p.pub_novas} publ. nova(s)</span> ` : ""}${p.pub_analise ? `<span class="tag">${p.pub_analise} em análise</span>` : ""}${selosRel(p)}${p.apelido || !p.ativo || p.rel_total || p.rel_novos || p.rel_pub_novas || p.monitorar || p.novos || p.pub_novas || p.pub_analise ? "<br>" : ""}
@@ -1757,7 +1776,7 @@ function renderLista() {
       <td>${esc(p.ultimo_mov || "—")}<br><span class="mut">${fmt(p.ultimo_mov_data)}${p.classe ? " · " + esc(p.classe) : ""}</span>
         ${p.ultima_atualizacao ? `<br><span class="mut">registro do CNJ atualizado em ${fmt(p.ultima_atualizacao)}</span>` : ""}</td>
       <td><span class="st ${cls}">${txt}</span>${p.mensagem ? `<br><span class="mut">${esc(p.mensagem)}</span>` : ""}<br>${p.ultima_consulta ? `<br><span class="mut">consultado: ${fmtUtc(p.ultima_consulta)}</span>` : ""}
-        <br><span class="mut">DJEN: ${DJE[p.dje_status] || "—"}${p.pub_total ? ` · ${p.pub_total} publ.${p.pub_ultima ? ", última em " + fmt(p.pub_ultima) : ""}` : ""}</span>${p.dje_status === "erro" && p.dje_mensagem ? `<br><span class="err" style="font-size:13px">${esc(p.dje_mensagem)}</span>` : ""}</td>
+        <br><span class="mut">DJEN: ${DJE[p.dje_status] || "—"}${p.pub_total ? ` · ${p.pub_total} publ.${p.pub_ultima ? ", última em " + fmt(p.pub_ultima) : ""}` : ""}</span>${p.dje_status === "erro" && p.dje_mensagem ? `<br><span class="err" style="font-size:calc(13px * var(--e))">${esc(p.dje_mensagem)}</span>` : ""}</td>
       <td><div class="acoes">
         <button class="b sm sec" data-ver="${p.id}">Movimentos</button>
         <button class="b sm sec" data-edit="${p.id}">Editar</button>${p.ativo ? `<button class="b sm sec" data-hist="${p.id}">Histórico</button><button class="b sm sec" data-ag="${p.id}">Agendar</button><button class="b sm sec" data-resp="${p.id}">Responsável</button><button class="b sm sec" data-upd="${p.id}">Atualizar</button><button class="b sm sec" data-mon="${p.id}" data-m="${p.monitorar ? 0 : 1}">${p.monitorar ? "Parar de monitorar" : "Monitorar"}</button><button class="b sm sec" data-arq="${p.id}" data-a="0">Arquivar</button>${seletorPenhora(p.id, p.posicao)}`
@@ -2111,7 +2130,7 @@ $("#dz-calc").onclick = async () => {
   try {
     const r = await api("/api/prazo", "POST", { data: $("#dz-data").value, dias: Number($("#dz-dias").value) });
     const dsem = (iso) => { const [a, m, d] = iso.split("-").map(Number); return ["domingo","segunda-feira","terça-feira","quarta-feira","quinta-feira","sexta-feira","sábado"][new Date(a, m - 1, d).getDay()]; };
-    $("#dz-res").innerHTML = `<div class="card dest d-ok"><span class="mut">Vencimento (${r.dias} dias úteis)</span><b style="font-size:20px;display:block">${fmt(r.vencimento)} (${dsem(r.vencimento)})</b></div>
+    $("#dz-res").innerHTML = `<div class="card dest d-ok"><span class="mut">Vencimento (${r.dias} dias úteis)</span><b style="font-size:calc(20px * var(--e));display:block">${fmt(r.vencimento)} (${dsem(r.vencimento)})</b></div>
       <details open><summary><b>Memória de cálculo</b></summary><ol style="margin:6px 0 0 18px;padding:0">${r.memoria.map(m => `<li style="margin:4px 0">${esc(m)}</li>`).join("")}</ol></details>`;
     $("#dz-res").classList.remove("hide"); PRAZO_ULT = r; $("#dz-ag").disabled = !PRAZO_CTX || !PRAZO_CTX.processo_id;
     $("#dz-aviso").textContent = r.aviso;
@@ -2144,7 +2163,7 @@ async function carregarOab() {
   $("#o-lista").innerHTML = os.map(o => {
     const [c, t] = ST[o.status] || ["mut", o.status];
     return `<tr><td><b>${esc(descFiltro(o.tipo, o.numero, o.uf))}</b>${o.rotulo ? `<br><span class="mut">${esc(o.rotulo)}</span>` : ""}</td>
-      <td><span class="${c}">${t}</span>${o.mensagem ? `<br><span class="${o.status === "erro" ? "err" : "warn"}" style="font-size:13px">${esc(o.mensagem)}</span>` : ""}<br><span class="mut">consultada: ${fmtUtc(o.ultima_consulta)}</span></td>
+      <td><span class="${c}">${t}</span>${o.mensagem ? `<br><span class="${o.status === "erro" ? "err" : "warn"}" style="font-size:calc(13px * var(--e))">${esc(o.mensagem)}</span>` : ""}<br><span class="mut">consultada: ${fmtUtc(o.ultima_consulta)}</span></td>
       <td>${o.pub_novas ? `<span class="badge">${o.pub_novas} nova(s)</span> ` : ""}<span class="mut">${o.pub_total} guardada(s)</span></td>
       <td><div class="acoes"><button class="b sm sec" data-oc="${o.id}">Consultar</button>${o.tipo === "oab" || !o.tipo ? `<button class="b sm sec" data-odc="${o.id}">Descobrir processos</button>` : ""}<button class="b sm sec" data-ove="${o.id}">Ver descobertos</button><button class="b sm dg so-adm" data-od="${o.id}">Remover</button></div></td></tr>`;
   }).join("");

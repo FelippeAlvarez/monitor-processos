@@ -388,7 +388,7 @@ def resumo(b, cfg_prazos=None, hoje=None):
     r = listar(b, cfg_prazos, hoje=hoje)
     ex = [x for x in r if x["posicao"] == "executado"]
     return {"executado": {g: sum(1 for x in ex if x["grau"] == g) for g in ("critico", "alto", "medio", "baixo")}, "n_executado": len(ex),
-            "oportunidades": sum(1 for x in r if x["grau"] == "oportunidade"), "n_exequente": sum(1 for x in r if x["posicao"] == "exequente"),
+            "oportunidades": sum(1 for x in r if x["grau"] == "oportunidade"), "acompanhar": sum(1 for x in r if x["grau"] == "acompanhar"), "n_exequente": sum(1 for x in r if x["posicao"] == "exequente"),
             "lista": [x for x in r if x["grau"] in ("critico", "alto", "oportunidade")][:6]}
 
 

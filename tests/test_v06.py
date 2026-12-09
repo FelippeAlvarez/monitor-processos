@@ -31,7 +31,10 @@ def texto(intimados, cabecalho="", n=1):
     return f"{cabecalho}Processo: {NUM} Conteudo: {CORPO} Intimado(s) / Citado(s) - {intimados} |comunicacao_id: {n}|"
 
 
-def api(id_, tx, data="2026-11-19", **kw):
+HOJE_MENOS_2 = (dt.date.today() - dt.timedelta(days=2)).isoformat()   # evita que o teste "envelheça" com o calendário
+
+
+def api(id_, tx, data=HOJE_MENOS_2, **kw):
     d = {"id": id_, "numero_processo": LIMPO, "texto": tx, "data_disponibilizacao": data, "tipoComunicacao": "Intimação",
          "nomeOrgao": "CAEX REEF", "tipoDocumento": "Despacho", "siglaTribunal": "TRT1",
          "destinatarios": [{"nome": "PARTE " + str(id_), "polo": "A"}]}
@@ -60,7 +63,7 @@ class Agrupamento(unittest.TestCase):
 
     def test_outros_campos_diferentes_nao_agrupam(self):
         base = api(1, texto("ALFA"))
-        for outro in (api(2, texto("ALFA"), data="2026-11-20"), api(2, texto("ALFA"), nomeOrgao="OUTRO ORGAO"),
+        for outro in (api(2, texto("ALFA"), data=(dt.date.today() - dt.timedelta(days=1)).isoformat()), api(2, texto("ALFA"), nomeOrgao="OUTRO ORGAO"),
                       api(2, texto("ALFA"), tipoComunicacao="Edital"), api(2, texto("ALFA"), tipoDocumento="Decisão"),
                       api(2, texto("ALFA"), ativo=False)):
             self.assertNotEqual(agrupar.chave(7, base), agrupar.chave(7, outro))

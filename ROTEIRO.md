@@ -10,6 +10,7 @@ Registro mantido para retomar o projeto sem perder o contexto. Última atualiza�
 ## Entregue
 - v0.8.3 — marcação de penhora facilitada. v0.8.3.1 — CNJ instável não vira erro em massa; reincidentes no fim da fila; log baixável.
 - v0.8.4 — processos relacionados (apenso, recurso, correlato): vínculo sempre criado por pessoa; alerta ao principal (apenso/recurso, subindo a cadeia); correlato só guarda relação e link; auditoria com data e hora; vínculo sobrevive a arquivamento/remoção.
+- v0.8.6.1 — tamanho do texto (A−/A+, 85–150%) e ajuste de clareza da aba Risco de penhora (contador "acompanhar").
 - v0.8.6 — modo celular (barra inferior, cartões, tela cheia); testado só em tela simulada.
 - v0.8.5 — sugestões de vínculo a partir dos textos guardados (aceitar/editar/recusar) e relatório de diagnóstico .txt.
 

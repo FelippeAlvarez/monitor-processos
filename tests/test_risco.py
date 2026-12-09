@@ -96,6 +96,14 @@ class Risco(Base):
         self.assertIn("art. 792", s)
         self.assertIn("fraude à execução", s)
 
+    def test_resumo_conta_acompanhar_do_credor(self):
+        """v0.8.6.1: processos em que o cliente é exequente passam a ter contador próprio ('acompanhar')."""
+        self.maria.req("POST", f"/api/processos/{self.pid}/posicao", {"posicao": "exequente"})
+        self.pub("2026-11-22", "Defiro o bloqueio via Sisbajud.")
+        r = self.maria.req("GET", "/api/penhora")[1]["resumo"]
+        self.assertEqual((r["n_exequente"], r["n_executado"], r["acompanhar"]), (1, 0, 1))
+        self.assertEqual(sum(r["executado"].values()), 0)
+
     def test_rotas_e_permissao(self):
         c = self.maria
         self.assertEqual(c.req("POST", f"/api/processos/{self.pid}/posicao", {"posicao": "ninguem"})[0], 400)
