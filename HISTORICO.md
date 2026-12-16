@@ -61,12 +61,13 @@ Este arquivo existe para que qualquer sessão nova (ou pessoa) retome o trabalho
 - 16/12/2026 — Envelope (só desenho, título "mensagens"): pedidos pendentes e novos andamentos.
 - Anteriores: vínculos só por ação humana; alerta só do apenso/recurso para o principal; nada de risco de penhora por família; sem instalador .exe.
 - Recusas: sem lixeira de 30 dias por enquanto (adiada); sem edição dos endereços dos Apps na tela (adiada).
-- Cuidado de privacidade: números de processos de clientes foram retirados dos testes (substituídos por fictícios). Os antigos continuam no histórico do Git do repositório público; só reescrevendo o histórico ou tornando o repositório privado eles somem.
+- 16/12/2026 — Servidor: "Iremos gerar o teste em um computador que não será o servidor definitivo… De qualquer modo, temos que ter como mudar o servidor, caso haja troca do PC". Logo a v0.8.7 deve incluir mudança de servidor (exportar e restaurar dados e configuração de forma guiada).
+- 16/12/2026 — Repositório: "Processos judiciais são públicos como regra. Só quando estão em segredo de justiça que passam a ser sigilosos… Mantenha o repositório público por enquanto." Decisão do titular; os números antigos ficam no histórico do Git. Ressalva registrada: processos em segredo de justiça, nomes de clientes e dados de acesso nunca devem entrar no repositório.
 
 ## 6. Pendências do usuário
-1. Qual computador será o servidor (bloqueia a v0.8.7).
+1. Aprovar o plano da v0.8.7 (teste em PC provisório + mudança de servidor).
 2. Acesso remoto: usar Tailscale? (preços/HTTPS a confirmar na página oficial).
-3. Decidir se o repositório passa a ser privado ou se o histórico do Git é reescrito (números reais antigos nos testes).
+3. (resolvida em 16/12: repositório continua público.)
 4. Rodar o relatório de diagnóstico de vínculos com os 4 pares reais e enviar o resultado.
 5. Enviar o log da varredura noturna (valida a pausa de 15 min, que é palpite).
 6. Logotipo para fundo claro.
@@ -74,7 +75,7 @@ Este arquivo existe para que qualquer sessão nova (ou pessoa) retome o trabalho
 8. Testar no Android real (não testado) e o envelope com andamentos novos reais (não testado).
 
 ## 7. Próximas alterações (em ordem)
-1. v0.8.7 — servidor: tarefa agendada no boot, página de saúde + aviso por e-mail, backup diário (API de backup do SQLite) para pasta do Dropbox, Hosts permitidos, cookie Secure, ícone/PWA, acesso remoto. Condição: resposta da pendência 1.
+1. v0.8.7 — servidor: tarefa agendada no boot, página de saúde + aviso por e-mail, backup diário (API de backup do SQLite) para pasta do Dropbox, Hosts permitidos, cookie Secure, ícone/PWA, acesso remoto. Primeiro em PC provisório de teste; deve permitir trocar o servidor (exportar/restaurar). Condição: aprovação do plano (pendência 1).
 2. Piloto de 1–2 semanas.
 3. v0.9 — segurança: 2FA, limite de tentativas.
 4. Leads, em fases, só após backup: L1 ficha/contatos/origem/casos/linha do tempo/funil; L2 propostas e checklist de documentos (caminho do Dropbox, não arquivos); L3 virar cliente e ligar ao processo pelo CNJ; L4 lembretes de retorno. Exige tabela `clientes`, botão "restringir", texto de privacidade/LGPD atualizado, detecção de duplicados.
