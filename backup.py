@@ -31,6 +31,12 @@ def fazer_backup(banco, pasta, manter=30):
     finally:
         dst.close()
     os.replace(tmp, final)
+    try:  # v0.8.7: confere se a cópia abre e passa no quick_check (levanta migracao.ErroMigracao se não)
+        import migracao
+        migracao.conferir_arquivo_banco(final)
+    except migracao.ErroMigracao:
+        final.rename(final.with_name(final.name + ".INVALIDO"))
+        raise
     try:
         os.chmod(final, 0o600)
     except OSError:
@@ -84,6 +90,8 @@ class TravaInstancia:
         except (OSError, ValueError):
             return None
 
+    anterior = None   # lock deixado por execução anterior que não encerrou normalmente (mesmo computador)
+
     def adquirir(self, ignorar=False):
         """Devolve None se conseguiu; senão, texto explicando quem está usando a pasta."""
         atual = self._ler()
@@ -102,6 +110,8 @@ class TravaInstancia:
                 return (f"Esta pasta de dados já está em uso pelo computador '{atual.get('host')}' "
                         f"(processo {atual.get('pid')}). Feche o programa lá antes de abrir aqui. "
                         "Dois computadores na mesma pasta corrompem o banco de dados.")
+        if atual and atual.get("pid") != self.meu["pid"] and atual.get("host") == self.meu["host"]:
+            self.anterior = atual
         self.batimento()
         return None
 

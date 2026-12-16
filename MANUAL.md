@@ -548,3 +548,30 @@ Vale para: "Nacional" (todos os tribunais) ou "só os tribunais marcados" (grupo
 Feriados móveis: informe UMA data (terça-feira de Carnaval, domingo de Páscoa ou Corpus Christi); o programa calcula as outras, confere o dia da semana e se bate com a Páscoa do ano (se não bater, avisa e não grava). Cadastra Carnaval (segunda e terça), Quarta-feira de Cinzas (sempre; expediente parcial não conta prazo), Sexta-feira Santa e Corpus Christi, com a abrangência escolhida; dá para desmarcar os que não quiser. Pode repetir sem duplicar. Depois cada dia pode ser editado ou excluído.
 Antes de cadastrar, confira o ato do tribunal de cada ano: o programa não sabe quais dias o seu tribunal declarou sem expediente. A lista antiga (texto livre) é convertida sozinha em feriados nacionais na primeira abertura.
 O calendário mostra todos os feriados cadastrados, com a sigla dos tribunais quando não forem nacionais. Os prazos e o risco de penhora usam o tribunal de cada processo.
+
+
+46. SERVIDOR, BACKUP E TROCA DE COMPUTADOR (v0.8.7)
+
+Quando usar: o Monitor roda em UM computador (o servidor) e as outras pessoas abrem o endereço dele no navegador, com login e senha de cada uma. Primeiro em um computador de teste; depois, no definitivo. Nunca rode o programa em dois computadores ao mesmo tempo sobre o mesmo banco de dados.
+
+Arquivos desta versão (na pasta do programa):
+- iniciar-servidor.bat: abre o Monitor em modo servidor (acessível pela rede), sem abrir janela de painel, e o reinicia sozinho se ele parar (espera 15 s). Para encerrar de vez, feche a janela preta.
+- instalar-inicio-automatico.bat: cria no Windows uma tarefa que roda o iniciar-servidor.bat 30 segundos depois que o usuário entrar no Windows. remover-inicio-automatico.bat desfaz.
+- restaurar.bat: restaura o arquivo de migração (veja abaixo). Só com o Monitor FECHADO.
+
+Passo a passo no computador servidor:
+1) Instale o Python 3.9 ou mais novo (python.org, marcando "Add python.exe to PATH") e copie a pasta do programa.
+2) Dê dois cliques em iniciar-servidor.bat. Na primeira vez, crie o administrador com o código mostrado na janela preta. Se o Windows perguntar sobre o Firewall, permita em "Redes privadas".
+3) A janela mostra o endereço da rede (algo como http://192.168.x.x:8765). Esse endereço também aparece em Administração > Equipe > "Servidor e troca de computador". Nos outros computadores e nos celulares (mesmo Wi-Fi), abra esse endereço.
+4) Ainda nessa tela, em "Endereços permitidos", você pode listar os nomes/IPs aceitos (por exemplo, o IP do servidor). Qualquer outro endereço passa a ser recusado. O próprio servidor (localhost) sempre entra, então você não se tranca para fora. Se o IP do servidor mudar, ajuste a lista no próprio servidor.
+5) Para o servidor ligar sozinho: dê dois cliques em instalar-inicio-automatico.bat (se falhar, botão direito > Executar como administrador). Atenção: ele inicia quando o USUÁRIO ENTRA no Windows. Para voltar sozinho depois de uma queda de energia, o Windows precisa entrar sozinho nesse usuário (entrada automática, que reduz a segurança do computador: use só em computador do escritório, em local protegido) e a suspensão automática deve estar desligada (Configurações do Windows > Sistema > Energia: "Suspender" = Nunca quando ligado na tomada). Os nomes exatos dos menus variam conforme a versão do Windows. Isso não foi testado por mim em Windows real.
+6) Backup: em Administração > Equipe > "Backup e pasta de dados", aponte a pasta dos backups para uma pasta do Dropbox (fora da pasta de dados). A cada backup o programa confere se a cópia abre e passa no teste de integridade; se não passar, o arquivo recebe o final .INVALIDO e o erro vai para o log.
+
+Avisos e página de saúde: a cada 10 minutos o programa confere (a) se o backup diário está atrasado (mais de 30 h) e (b) se nenhum processo foi consultado há mais de 36 h (ou 3 intervalos). Havendo problema, aparece em "Servidor e troca de computador" e, com o e-mail ativado, é enviado 1 e-mail por problema por dia. Além disso, se o servidor iniciar depois de um encerramento sem aviso (queda de energia, janela fechada à força, travamento), ele envia um e-mail "servidor reiniciado". A página /saude (sem login e sem dados de processos) responde "ok" ou erro 503: outro computador ou um serviço de monitoramento pode consultá-la.
+Limite importante: se o programa ou o computador parar de vez, ele não consegue avisar ninguém. Quem protege disso é o reinício automático e a tarefa do Windows; para ser avisado de uma parada total, é preciso algo fora do servidor (por exemplo, abrir /saude de outro lugar), que ainda não está montado.
+
+Trocar o servidor de computador: (1) no servidor antigo: Administração > Equipe > "Baixar arquivo de migração (.zip)". (2) No computador novo: copie a pasta do programa, instale o Python, dê dois cliques em restaurar.bat e arraste o .zip para a janela. O programa confere o arquivo, guarda numa pasta "antes-da-restauracao-..." o que já existia e então troca o banco e as configurações. (3) Abra o iniciar-servidor.bat no computador novo, entre e digite de novo a senha do e-mail (ela não vai no arquivo, por segurança). (4) Só depois feche o programa no computador antigo e remova o início automático dele. O arquivo contém todos os dados (processos, usuários, anotações): guarde como documento confidencial e apague depois.
+
+Instalar como app (celular/computador): a página tem ícone e manifesto. No Chrome do Android, em endereço http comum de rede local o Chrome costuma oferecer só "Adicionar à tela inicial" (atalho); a instalação completa como app exige endereço HTTPS (veja a seção 18 e o acesso remoto, que ainda será montado). O programa não guarda dados de processos no aparelho por esse mecanismo.
+
+Limites: nada disto foi testado em Windows real (tarefa agendada, reinício, entrada automática, Firewall); o ambiente de desenvolvimento só testou migração, saúde, endereços permitidos e os arquivos do app instalável com dados fictícios. Acesso remoto por 4G (Tailscale) e segurança extra (2FA, limite de tentativas) ficam para a v0.9.

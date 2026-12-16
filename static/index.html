@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#1f5f98">
+<link rel="icon" href="/icone-192.png" type="image/png">
 <title>Monitor de Processos</title>
 <style>
   /* ===== tokens: estilo (claro | classico) x modo (light | dark) ===== */
@@ -745,6 +748,17 @@ Esta ferramenta é apenas apoio: <b>não substitui a conferência no tribunal, a
     </div>
     <p class="mut">A pessoa será obrigada a trocar a senha no primeiro acesso. Combine a senha provisória por um canal seguro.</p>
     <button class="b" id="b-user-add">Criar usuário</button>
+  </div>
+  <div class="card" id="srv-card">
+    <b>Servidor e troca de computador</b>
+    <div id="srv-info" class="mut">Carregando…</div>
+    <label for="srv-hosts" style="margin-top:8px">Endereços permitidos (só vale no modo servidor; um por linha; só o nome ou IP, sem http:// nem porta; vazio = qualquer). O próprio computador (localhost) sempre entra.</label>
+    <textarea id="srv-hosts" rows="3" style="width:100%" placeholder="ex.: 192.168.0.20&#10;servidor-asa"></textarea>
+    <div class="acoes" style="margin-top:6px"><button class="b" id="srv-salvar" type="button">Salvar endereços permitidos</button></div>
+    <hr>
+    <b>Trocar o servidor de computador</b>
+    <p class="mut">1) Aqui, clique em “Baixar arquivo de migração”. 2) No computador novo, copie a pasta do programa, instale o Python e rode <code>restaurar.bat</code>, escolhendo esse arquivo. 3) Abra o programa no computador novo e <b>digite de novo a senha do e-mail</b> (ela não vai no arquivo). 4) Só então desligue o programa no computador antigo: dois computadores com o mesmo banco geram dados divergentes. O arquivo contém todos os processos, usuários (com senhas já protegidas), anotações e configurações: guarde-o como um documento confidencial e apague-o depois.</p>
+    <div class="acoes"><a class="b" id="srv-exp" href="/api/exportar" download>Baixar arquivo de migração (.zip)</a></div>
   </div>
   <div class="card">
     <b>Backup e pasta de dados</b>
@@ -2525,6 +2539,9 @@ $("#ag-salvar").onclick = async () => { try { await api("/api/config", "POST", {
 $("#ag-agora").onclick = async () => { try { const r = await api("/api/agenda/enviar-resumo", "POST", {}); aviso(r.enviados ? `${r.enviados} e-mail(s) enviado(s).` : (r.erros ? "Falha no envio: veja o log." : "Nada a enviar agora (" + r.motivo + ").")); } catch (e) { aviso(e.message); } };
 $("#b-teste").onclick = async () => { try { await api("/api/email/teste", "POST", {}); aviso("E-mail de teste enviado."); } catch (e) { aviso(e.message); } };
 
+// instalação como app (v0.8.7): só registra o service worker (não guarda nada em cache); precisa de HTTPS ou localhost
+try { if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {}); } catch (e) {}
+
 // feriados cadastrados (v0.8.6.3)
 let FER = { feriados: [], tribunais: [] }, FER_ED = null;
 function montarEscopo(id) {
@@ -2655,8 +2672,21 @@ async function carregarEquipe() {
       <br><span class="mut">último acesso: ${fmtUtc(u.ultimo_acesso)}</span></td>
     <td><div class="acoes"><button class="b sm sec" data-ua="${u.id}" data-ativo="${u.ativo ? 0 : 1}">${u.ativo ? "Desativar" : "Reativar"}</button>
       <button class="b sm sec" data-us="${u.id}" data-un="${esc(u.usuario)}">Nova senha</button></div></td></tr>`).join("");
-  carregarBackup(); carregarAuditoria();
+  carregarBackup(); carregarAuditoria(); carregarServidor().catch(() => {});
 }
+async function carregarServidor() {
+  const s = await api("/api/servidor");
+  const h = (x) => x === null || x === undefined ? "—" : x;
+  $("#srv-info").innerHTML = `<div class="${s.ok ? "ok" : "warn"}"><b>${s.ok ? "Tudo em ordem." : "Atenção:"}</b></div>` + (s.problemas || []).map(p => `<div class="warn">• ${esc(p.texto)}</div>`).join("") +
+    `<div>Versão ${esc(s.versao)} · computador <b>${esc(s.computador)}</b> · ligado há ${s.ligado_ha_horas} h · modo ${s.modo_rede ? "servidor (acessível na rede)" : "local (só este computador)"}</div>
+     <div>Endereços para abrir no navegador: ${s.enderecos.map(e => `<code>${esc(e)}</code>`).join(" ou ")}</div>
+     <div>Pasta de dados: <code>${esc(s.pasta_dados)}</code></div>
+     <div>Último backup: ${s.ultimo_backup ? esc(s.ultimo_backup.quando.replace("T", " ")) : "nenhum ainda"} · última consulta de processo: ${s.consulta_ha_horas === null ? "nenhuma ainda" : "há " + s.consulta_ha_horas + " h"}</div>` +
+    (s.parada_anterior ? `<div class="warn">Este início ocorreu depois de um encerramento sem aviso (última atividade registrada pelo programa antes).</div>` : "") +
+    `<div class="mut">Página de saúde (sem dados de processos): <code>/saude</code></div>`;
+  $("#srv-hosts").value = (s.hosts_permitidos || []).join("\n");
+}
+$("#srv-salvar").onclick = async () => { try { await api("/api/config", "POST", { hosts_permitidos: $("#srv-hosts").value }); aviso("Endereços permitidos salvos."); carregarServidor(); } catch (e) { aviso(e.message); } };
 $("#u-lista").addEventListener("change", async (e) => {
   const sel = e.target.closest("[data-up]"); if (!sel) return;
   try { await post("/api/usuarios/" + sel.dataset.up, { perfil: sel.value }); aviso("Perfil alterado."); } catch (er) { aviso(er.message); }

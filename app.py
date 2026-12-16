@@ -35,6 +35,8 @@ import pedidos
 import vinculos
 import prazos
 import backup
+import migracao
+import saude
 import datajud
 import db
 import dje
@@ -77,7 +79,7 @@ HOSTS_LOCAIS = ("127.0.0.1", "localhost")
 COOKIE = "sessao"
 
 CTX = SimpleNamespace(banco=None, config=None, monitor=None, auth=None, sobre={}, rede=False, proxy=False,
-                      codigo_setup="", trava=None)
+                      codigo_setup="", trava=None, inicio=time.time(), avisador=saude.Avisador())
 LOCAIS = ("127.0.0.1", "::1", "::ffff:127.0.0.1")
 
 
@@ -1196,6 +1198,48 @@ def r_auditoria(h):
                                       (q.get("antes") or [None])[0]))
 
 
+# ---- servidor, saúde, migração e instalação como app (v0.8.7)
+def _estado_saude():
+    return saude.avaliar(CTX.banco, CTX.config.dados, CTX.monitor, _pasta_backup(), CTX.inicio)
+
+
+def r_saude(h):
+    """Página de saúde SEM dados de processos: serve para outro computador ou serviço conferir se o servidor está vivo."""
+    s = _estado_saude()
+    h.json({"ok": s["ok"], "versao": CTX.sobre.get("versao", ""), "problemas": len(s["problemas"])}, 200 if s["ok"] else 503)
+
+
+def r_servidor(h):
+    s = _estado_saude()
+    porta = h.server.server_address[1]
+    d = CTX.config.dados
+    ultimo = backup.listar_backups(_pasta_backup())[:1]
+    h.json({"versao": CTX.sobre.get("versao", ""), "computador": socket.gethostname(), "pasta_dados": str(DADOS), "modo_rede": CTX.rede,
+            "enderecos": ([f"http://{ip_local()}:{porta}", f"http://{socket.gethostname()}:{porta}"] if CTX.rede else [f"http://127.0.0.1:{porta}"]),
+            "hosts_permitidos": d.get("hosts_permitidos") or [], "ligado_ha_horas": round((time.time() - CTX.inicio) / 3600, 1),
+            "ultimo_backup": ultimo[0] if ultimo else None, "ok": s["ok"], "problemas": s["problemas"],
+            "consulta_ha_horas": None if s["consulta_horas"] is None else round(s["consulta_horas"], 1),
+            "parada_anterior": CTX.trava.anterior if CTX.trava and CTX.trava.anterior else None})
+
+
+def r_exportar(h):
+    dados, man = migracao.exportar(CTX.banco, CTX.config.dados, CTX.sobre.get("versao", ""))
+    h.auditar("exportacao_migracao", f"{man['processos']} processo(s), {man['usuarios']} usuário(s)")
+    nome = "monitor-migracao-" + time.strftime("%Y%m%d-%H%M%S") + ".zip"
+    h.enviar(dados, "application/zip", cabecalhos={"Content-Disposition": f'attachment; filename="{nome}"'})
+
+
+PWA = {"manifest.webmanifest": "application/manifest+json", "sw.js": "application/javascript",
+       "icone-192.png": "image/png", "icone-512.png": "image/png"}
+
+
+def r_pwa(h, nome):
+    arq = BASE_DIR / "static" / nome
+    if nome not in PWA or not arq.exists():
+        return h.json({"erro": "não encontrado"}, 404)
+    h.enviar(arq.read_bytes(), PWA[nome] + ("; charset=utf-8" if PWA[nome].startswith(("application/j", "application/m")) else ""))
+
+
 def _pasta_backup():
     return backup.pasta_backup(CTX.config.dados, DADOS)
 
@@ -1416,6 +1460,10 @@ ROTAS = [
     ("POST", r"/api/usuarios/(\d+)", r_usuario_edit, "adm"),
     ("POST", r"/api/usuarios/(\d+)/senha", r_usuario_senha, "adm"),
     ("GET", r"/api/auditoria", r_auditoria, "adm"),
+    ("GET", r"/saude", r_saude, "pub"),
+    ("GET", r"/api/servidor", r_servidor, "adm"),
+    ("GET", r"/api/exportar", r_exportar, "adm"),
+    ("GET", r"/(manifest\.webmanifest|sw\.js|icone-192\.png|icone-512\.png)", r_pwa, "pub"),
     ("GET", r"/api/backup", r_backup_get, "adm"),
     ("POST", r"/api/backup", r_backup_agora, "adm"),
 ]
@@ -1495,6 +1543,9 @@ class Handler(BaseHTTPRequestHandler):
         host = host_completo.rsplit(":", 1)[0] if not host_completo.startswith("[") else host_completo
         origem = self.headers.get("Origin")
         if CTX.rede:
+            permitidos = (CTX.config.dados.get("hosts_permitidos") or []) if CTX.config else []
+            if permitidos and host.lower().strip("[]") not in permitidos and host not in HOSTS_LOCAIS:
+                return False
             return not origem or urlparse(origem).netloc == host_completo
         if host not in HOSTS_LOCAIS:
             return False
@@ -1587,6 +1638,10 @@ def agendador():
             risco.avisar(CTX.banco, CTX.config.dados)
         except Exception as e:  # noqa: BLE001
             logging.getLogger("monitor").exception("Falha no aviso de risco de penhora: %r", e)
+        try:
+            verificar_saude()
+        except Exception as e:  # noqa: BLE001
+            logging.getLogger("monitor").exception("Falha na verificação de saúde: %r", e)
         if CTX.trava:
             CTX.trava.batimento()
         voltas += 1
@@ -1594,6 +1649,36 @@ def agendador():
 
 
 _ultimo_backup_tentado = {"dia": None}
+_ultima_saude = {"t": 0.0}
+
+
+def _avisar_por_email(assunto, corpo):
+    cfg = CTX.config.dados.get("email") or {}
+    if not cfg.get("ativo"):
+        return False
+    try:
+        mailer.enviar(cfg, "[Monitor de Processos] " + assunto, corpo)
+        return True
+    except Exception as e:  # noqa: BLE001 — sem rede ou e-mail mal configurado: fica no log
+        logging.getLogger("monitor").warning("Aviso por e-mail não enviado (%s): %s", assunto, e)
+        return False
+
+
+def verificar_saude():
+    """A cada 10 minutos confere backup e consultas; avisa por e-mail 1 vez por dia por problema."""
+    if time.time() - _ultima_saude["t"] < 600:
+        return
+    _ultima_saude["t"] = time.time()
+    s = _estado_saude()
+    novos = CTX.avisador.pendentes(s["problemas"])
+    if novos:
+        for p in novos:
+            logging.getLogger("monitor").warning("SAÚDE: %s", p["texto"])
+        if _avisar_por_email("atenção: " + "; ".join(p["codigo"] for p in novos),
+                             f"Computador: {socket.gethostname()}\n\n" + "\n\n".join(p["texto"] for p in novos)):
+            CTX.avisador.marcar(s["problemas"])
+    elif not s["problemas"]:
+        CTX.avisador.marcar([])
 
 
 def verificar_backup():
@@ -1664,6 +1749,14 @@ def iniciar():
         print(f"A porta {porta} já está em uso. Feche outra instância do Monitor e tente de novo.")
         sys.exit(1)
     threading.Thread(target=agendador, daemon=True).start()
+    ant = CTX.trava.anterior
+    if ant and CTX.rede:  # servidor reiniciou sem ter encerrado normalmente (queda de energia, janela fechada, falha)
+        quando = time.strftime("%d/%m/%Y %H:%M", time.localtime(float(ant.get("quando", 0)))) if ant.get("quando") else "desconhecida"
+        logging.getLogger("monitor").warning("Início após encerramento sem aviso (última atividade registrada: %s).", quando)
+        threading.Thread(target=_avisar_por_email, daemon=True, args=("servidor reiniciado",
+                         f"O Monitor foi iniciado em {socket.gethostname()} depois de um encerramento sem aviso. "
+                         f"Última atividade registrada antes: {quando}. Se não foi planejado, confira energia, atualizações do Windows e o log."))\
+            .start()
     url = f"http://127.0.0.1:{porta}"
     print(f"Monitor de Processos {CTX.sobre.get('versao', '')} rodando em {url}")
     print(f"Pasta de dados: {DADOS}")

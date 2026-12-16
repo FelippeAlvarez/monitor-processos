@@ -28,6 +28,7 @@ PADRAO = {
     # v0.5.2: inclusão/saída automática do monitoramento diário conforme a OAB apareça (ou não) nas publicações do processo
     "monitoramento": {"auto_sem_oab": True, "auto_dias": 180},
     # v0.6: cálculo de prazo (feriados extras: lista de "AAAA-MM-DD nome"; recesso: MM-DD a MM-DD, inclusive)
+    "hosts_permitidos": [],   # v0.8.7: em modo servidor, só aceita estes nomes/IPs no endereço (vazio = qualquer)
     "prazos": {"feriados_extras": [], "feriados": [], "recesso": {"ativo": True, "inicio": "12-20", "fim": "01-19"}},
     "pasta_backup": "",          # vazio = <pasta de dados>/backups (pode ser uma pasta do Dropbox)
     "backup_ativo": True,
@@ -132,6 +133,21 @@ class Config:
                     if not 30 <= nm["auto_dias"] <= 1095:
                         raise ValueError("O prazo de atividade recente deve ficar entre 30 e 1095 dias.")
                 d["monitoramento"] = nm
+            if "hosts_permitidos" in novo:
+                hp = novo["hosts_permitidos"]
+                if isinstance(hp, str):
+                    hp = hp.replace(",", "\n").splitlines()
+                if not isinstance(hp, list) or len(hp) > 20:
+                    raise ValueError("Endereços permitidos: lista inválida (até 20).")
+                limpos = []
+                for x in hp:
+                    x = str(x).strip().lower()
+                    if not x:
+                        continue
+                    if not re.fullmatch(r"[a-z0-9._:\-\[\]]{1,100}", x):
+                        raise ValueError(f"Endereço inválido: {x!r} (use só o nome ou IP, sem http:// e sem porta).")
+                    limpos.append(x)
+                d["hosts_permitidos"] = limpos
             pz = novo.get("prazos")
             if isinstance(pz, dict):
                 import prazos

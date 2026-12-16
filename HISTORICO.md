@@ -7,7 +7,7 @@ Este arquivo existe para que qualquer sessão nova (ou pessoa) retome o trabalho
 - Titular (copyright): Felippe Alvarez de Sá. Licença: proprietária (arquivo LICENSE).
 - Onde roda: hoje no PC do titular (`iniciar.bat`, celular na mesma rede: `iniciar-celular.bat`, porta 8765). Plano: computador Windows do escritório, sempre ligado, como servidor único.
 - Repositório: github.com/FelippeAlvarez/monitor-processos (público — por isso nada de dados de clientes aqui).
-- **Versão atual: 0.8.6.3** (arquivo `sobre.json`, campo `versao`; também README e MANUAL).
+- **Versão atual: 0.8.7** (arquivo `sobre.json`, campo `versao`; também README e MANUAL).
 
 ## 2. Como retomar
 1. Ler este arquivo, depois `ROTEIRO.md` (decisões e pendências detalhadas) e a seção final do `MANUAL.md`.
@@ -30,6 +30,8 @@ Este arquivo existe para que qualquer sessão nova (ou pessoa) retome o trabalho
 | `vinculos.py` | processos relacionados e sugestões de vínculo |
 | `pedidos.py` | pedidos de exclusão com decisão do administrador |
 | `importacao.py`, `partes.py`, `agrupar.py` | planilhas, partes, agrupamento de publicações |
+| `migracao.py`, `restaurar.py`, `saude.py` | exportar/restaurar (migração entre computadores), checagem de saúde e aviso |
+| `iniciar-servidor.bat`, `instalar-inicio-automatico.bat`, `restaurar.bat` | modo servidor no Windows |
 | `config.py`, `mailer.py`, `backup.py`, `janela.py` | configuração (inclui `apps_externos`), e-mail, backup, janela |
 | `static/index.html` | todo o painel (HTML+CSS+JS em um arquivo) |
 | `tests/` | testes automáticos |
@@ -49,6 +51,7 @@ Este arquivo existe para que qualquer sessão nova (ou pessoa) retome o trabalho
 | 30/11/2026 | 0.8.4–0.8.5 | Processos relacionados; sugestões de vínculo e relatório de diagnóstico |
 | 01/12/2026 | 0.8.6 | Modo celular; DJEN e filtros diários por padrão |
 | 09/12/2026 | 0.8.6.1 | Tamanho do texto (A−/A+) e contador "acompanhar" no risco de penhora |
+| 16/12/2026 | 0.8.7 | Modo servidor: iniciar-servidor.bat com reinício, tarefa agendada ao entrar no Windows, /saude e aviso por e-mail (backup atrasado, sem consultas, reinício sem aviso), endereços permitidos, arquivo de migração (exportar/restaurar), backup conferido, ícone/manifesto para instalar como app. Scripts .bat e tarefa agendada: não testados em Windows real |
 | 16/12/2026 | 0.8.6.3 | Feriados: cadastro com incluir/editar/excluir gravados na hora, abrangência nacional ou por tribunal, feriados móveis (Carnaval, Cinzas, Sexta Santa, Corpus Christi) a partir de uma data; prazo e risco usam o tribunal do número do processo; correção: o cadastro antigo não tinha botão visível para salvar |
 | 16/12/2026 | 0.8.6.2 | Menu reduzido (6 botões + subabas), botão Apps (3 apps do escritório), envelope de mensagens, pedido de exclusão com decisão do administrador, etiqueta "só cadastro"; testes: números de processo fictícios e datas relativas |
 
@@ -67,8 +70,9 @@ Este arquivo existe para que qualquer sessão nova (ou pessoa) retome o trabalho
 - 16/12/2026 — Repositório: "Processos judiciais são públicos como regra. Só quando estão em segredo de justiça que passam a ser sigilosos… Mantenha o repositório público por enquanto." Decisão do titular; os números antigos ficam no histórico do Git. Ressalva registrada: processos em segredo de justiça, nomes de clientes e dados de acesso nunca devem entrar no repositório.
 
 ## 6. Pendências do usuário
+00. Testar a v0.8.7 no PC de teste: iniciar-servidor.bat, endereço no celular, instalar-inicio-automatico.bat + reiniciar o PC, backup no Dropbox, exportar e restaurar; dizer o que falhou.
 0. Conferir o ato do TJRJ (e dos demais tribunais usados) sobre Carnaval, Cinzas, Sexta Santa e Corpus Christi de 2027 antes de confiar nos prazos; programa não sabe os atos. Sexta Santa e Corpus Christi vêm marcados por padrão no cadastro móvel (podem ser desmarcados).
-1. Aprovar o plano da v0.8.7 (teste em PC provisório + mudança de servidor).
+1. (resolvida em 16/12: plano da v0.8.7 aprovado.)
 2. Acesso remoto: usar Tailscale? (preços/HTTPS a confirmar na página oficial).
 3. (resolvida em 16/12: repositório continua público.)
 4. Rodar o relatório de diagnóstico de vínculos com os 4 pares reais e enviar o resultado.
@@ -78,7 +82,7 @@ Este arquivo existe para que qualquer sessão nova (ou pessoa) retome o trabalho
 8. Testar no Android real (não testado) e o envelope com andamentos novos reais (não testado).
 
 ## 7. Próximas alterações (em ordem)
-1. v0.8.7 — servidor: tarefa agendada no boot, página de saúde + aviso por e-mail, backup diário (API de backup do SQLite) para pasta do Dropbox, Hosts permitidos, cookie Secure, ícone/PWA, acesso remoto. Primeiro em PC provisório de teste; deve permitir trocar o servidor (exportar/restaurar). Condição: aprovação do plano (pendência 1).
+1. (FEITA em 16/12, aguardando teste no Windows) v0.8.7 — servidor: tarefa agendada ao entrar no Windows (não é no boot sem login), página de saúde + aviso por e-mail, backup diário (API de backup do SQLite) para pasta do Dropbox, Hosts permitidos, ícone/PWA. Ficaram de fora: cookie Secure (já existe via MONITOR_PROXY + HTTPS) e acesso remoto (Tailscale), pendentes para a v0.9; aviso de parada TOTAL do servidor exige algo fora dele. Primeiro em PC provisório de teste; deve permitir trocar o servidor (exportar/restaurar).
 2. Piloto de 1–2 semanas.
 3. v0.9 — segurança: 2FA, limite de tentativas.
 4. Leads, em fases, só após backup: L1 ficha/contatos/origem/casos/linha do tempo/funil; L2 propostas e checklist de documentos (caminho do Dropbox, não arquivos); L3 virar cliente e ligar ao processo pelo CNJ; L4 lembretes de retorno. Exige tabela `clientes`, botão "restringir", texto de privacidade/LGPD atualizado, detecção de duplicados.

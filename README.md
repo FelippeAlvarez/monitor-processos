@@ -17,6 +17,7 @@ Programa local (Windows/Linux/macOS, Python 3.9+, apenas biblioteca padrão) que
 - **v0.8.6.1**: botões A−/A+ para o tamanho do texto (app inteiro, 85% a 150%) e contador "acompanhar (credor)" com explicação na aba Risco de penhora.
 - **v0.8.6.2**: menu reduzido, botão Apps, envelope de mensagens e pedido de exclusão com decisão do administrador (MANUAL, seção 44).
 - **v0.8.6.3**: cadastro de feriados com incluir/editar/excluir, abrangência nacional ou por tribunal, feriados móveis (Carnaval, Cinzas, Sexta-feira Santa, Corpus Christi) a partir de uma data (MANUAL, seção 45).
+- **v0.8.7**: modo servidor: iniciar-servidor.bat (reinicia sozinho), início automático com o Windows, página /saude e aviso por e-mail, endereços permitidos, arquivo de migração (exportar/restaurar) para trocar de computador, backup conferido, ícone/instalação como app (MANUAL, seção 46).
 - **Número do processo como link (v0.8.1)**: em todas as abas, clicar no número abre o Histórico do processo (MANUAL, seção 36).
 - **Painel de gestão (v0.8.0)**: aba Gestão (só administrador): carga da equipe, carteira, processos parados, risco/alertas e publicações do DJEN (MANUAL, seção 35).
 - **Recesso padrão 20/12 a 19/01 (v0.7.6)**: decisão do escritório; o CPC art. 220 vai até 20/01 (MANUAL, seção 34).
