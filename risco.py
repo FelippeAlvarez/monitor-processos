@@ -180,6 +180,12 @@ def prazo_pagamento(sig, classe, cal):
 def avaliar(b, p, cal=None, hoje=None):
     """p: linha de processos (com `posicao`). Devolve dict com grau, rótulo, sinais, prazo e sugestões."""
     cal = cal or prazos.Calendario()
+    if hasattr(cal, "para"):  # feriados restritos a tribunais valem pelo tribunal do processo
+        try:
+            import datajud
+            cal = cal.para(datajud.alias_do_numero(p.get("numero") or ""))
+        except Exception:  # noqa: BLE001 - sem tribunal: só feriados nacionais
+            pass
     hoje = hoje or dt.date.today().isoformat()
     sig = sinais(coletar(b, p["id"]), p.get("classe") or "")
     pos = p.get("posicao") or ""
@@ -371,7 +377,7 @@ def sugerir(b, limite=300):
 
 
 def listar(b, cfg_prazos=None, posicao=None, hoje=None, q=""):
-    cal = prazos.Calendario((cfg_prazos or {}).get("feriados_extras"), (cfg_prazos or {}).get("recesso"))
+    cal = prazos.calendario_de(cfg_prazos)
     sql, args = "SELECT * FROM processos WHERE ativo=1 AND posicao<>''", []
     if posicao in ("executado", "exequente"):
         sql += " AND posicao=?"

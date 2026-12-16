@@ -7,7 +7,7 @@ Este arquivo existe para que qualquer sessão nova (ou pessoa) retome o trabalho
 - Titular (copyright): Felippe Alvarez de Sá. Licença: proprietária (arquivo LICENSE).
 - Onde roda: hoje no PC do titular (`iniciar.bat`, celular na mesma rede: `iniciar-celular.bat`, porta 8765). Plano: computador Windows do escritório, sempre ligado, como servidor único.
 - Repositório: github.com/FelippeAlvarez/monitor-processos (público — por isso nada de dados de clientes aqui).
-- **Versão atual: 0.8.6.2** (arquivo `sobre.json`, campo `versao`; também README e MANUAL).
+- **Versão atual: 0.8.6.3** (arquivo `sobre.json`, campo `versao`; também README e MANUAL).
 
 ## 2. Como retomar
 1. Ler este arquivo, depois `ROTEIRO.md` (decisões e pendências detalhadas) e a seção final do `MANUAL.md`.
@@ -25,7 +25,7 @@ Este arquivo existe para que qualquer sessão nova (ou pessoa) retome o trabalho
 | `datajud.py`, `dje.py` | consulta ao DataJud e ao DJEN |
 | `monitor.py` | varredura diária em blocos, filtros de OAB, automação |
 | `auth.py` | usuários, perfis, senhas, sessões |
-| `agenda.py`, `prazos.py`, `lembretes.py` | calendário, cálculo de prazos, avisos por e-mail |
+| `agenda.py`, `prazos.py`, `lembretes.py` | calendário, cálculo de prazos (feriados nacionais, cadastrados por tribunal, móveis), avisos por e-mail |
 | `historico.py`, `gestao.py`, `risco.py` | linha do tempo, painel de gestão, risco de penhora |
 | `vinculos.py` | processos relacionados e sugestões de vínculo |
 | `pedidos.py` | pedidos de exclusão com decisão do administrador |
@@ -49,9 +49,11 @@ Este arquivo existe para que qualquer sessão nova (ou pessoa) retome o trabalho
 | 30/11/2026 | 0.8.4–0.8.5 | Processos relacionados; sugestões de vínculo e relatório de diagnóstico |
 | 01/12/2026 | 0.8.6 | Modo celular; DJEN e filtros diários por padrão |
 | 09/12/2026 | 0.8.6.1 | Tamanho do texto (A−/A+) e contador "acompanhar" no risco de penhora |
+| 16/12/2026 | 0.8.6.3 | Feriados: cadastro com incluir/editar/excluir gravados na hora, abrangência nacional ou por tribunal, feriados móveis (Carnaval, Cinzas, Sexta Santa, Corpus Christi) a partir de uma data; prazo e risco usam o tribunal do número do processo; correção: o cadastro antigo não tinha botão visível para salvar |
 | 16/12/2026 | 0.8.6.2 | Menu reduzido (6 botões + subabas), botão Apps (3 apps do escritório), envelope de mensagens, pedido de exclusão com decisão do administrador, etiqueta "só cadastro"; testes: números de processo fictícios e datas relativas |
 
 ## 5. Decisões registradas
+- 16/12/2026 — Feriados: "Posso incluir carnaval e outros feriados manualmente… não tem botão para salvar… também precisamos da opção de editar e excluir"; "a inclusão de feriado ser nacional ou atingir um ou mais tribunais, mas não todos"; campo para Carnaval/Páscoa/Corpus Christi em que uma data calcula as outras; "Só há prazos quando o expediente é completo. Quarta de Cinzas entra sempre como feriado para contagem de prazos".
 - 01/12/2026 — DJEN diário (pedido do titular: "Djen pode ser diária").
 - 09/12/2026 — Botões "A−" e "A+" no cabeçalho; Ctrl+roda já funciona e fica.
 - 16/12/2026 — "aprovada redução para 7 botões" (menu agrupado; o 7º será Leads).
@@ -65,6 +67,7 @@ Este arquivo existe para que qualquer sessão nova (ou pessoa) retome o trabalho
 - 16/12/2026 — Repositório: "Processos judiciais são públicos como regra. Só quando estão em segredo de justiça que passam a ser sigilosos… Mantenha o repositório público por enquanto." Decisão do titular; os números antigos ficam no histórico do Git. Ressalva registrada: processos em segredo de justiça, nomes de clientes e dados de acesso nunca devem entrar no repositório.
 
 ## 6. Pendências do usuário
+0. Conferir o ato do TJRJ (e dos demais tribunais usados) sobre Carnaval, Cinzas, Sexta Santa e Corpus Christi de 2027 antes de confiar nos prazos; programa não sabe os atos. Sexta Santa e Corpus Christi vêm marcados por padrão no cadastro móvel (podem ser desmarcados).
 1. Aprovar o plano da v0.8.7 (teste em PC provisório + mudança de servidor).
 2. Acesso remoto: usar Tailscale? (preços/HTTPS a confirmar na página oficial).
 3. (resolvida em 16/12: repositório continua público.)

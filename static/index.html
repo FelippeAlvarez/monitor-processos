@@ -798,15 +798,42 @@ Esta ferramenta é apenas apoio: <b>não substitui a conferência no tribunal, a
   </div>
   <div class="card">
     <b>Cálculo de prazo</b>
-    <p class="mut">Só são considerados os <b>feriados nacionais</b> (Lei 662/1949, Lei 6.802/1980 e Lei 14.759/2023). Feriados estaduais, municipais, Carnaval, Semana Santa, Corpus Christi e suspensões por ato do tribunal
-    <b>não entram sozinhos</b>: cadastre aqui os que quiser considerar (isso pode alongar o prazo calculado).</p>
-    <label for="z-extras">Feriados extras — um por linha: AAAA-MM-DD nome (ex.: 2027-02-09 Carnaval)</label>
-    <textarea id="z-extras" rows="4" style="width:100%"></textarea>
+    <p class="mut">Sempre entram os <b>feriados nacionais</b> (Lei 662/1949, Lei 6.802/1980 e Lei 14.759/2023). Carnaval, Sexta-feira Santa, Corpus Christi, feriados estaduais ou municipais e suspensões por ato do tribunal
+    <b>não entram sozinhos</b>: cadastre-os abaixo, escolhendo se valem para todos ou só para certos tribunais. O tribunal é identificado pelo número do processo. Sem tribunal identificado, só valem os nacionais.</p>
     <label><input type="checkbox" id="z-rec" style="width:auto"> Considerar o recesso de fim de ano (padrão do escritório: de 20/12 a 19/01, inclusive; o CPC art. 220 fala em 20/01)</label>
     <div class="grid2">
       <div><label for="z-ini">Início do recesso (MM-DD)</label><input id="z-ini" maxlength="5" placeholder="12-20"></div>
       <div><label for="z-fim">Fim do recesso (MM-DD, inclusive)</label><input id="z-fim" maxlength="5" placeholder="01-19"></div>
     </div>
+    <div class="acoes" style="margin-top:8px"><button class="b" id="z-salvar" type="button">Salvar recesso</button></div>
+  </div>
+  <div class="card" id="fer-card">
+    <b>Feriados e dias sem prazo cadastrados</b>
+    <p class="mut">Cada inclusão, edição ou exclusão é gravada na hora (não precisa de outro botão). Só administradores alteram; todos veem.</p>
+    <label><input type="checkbox" id="fer-passados" style="width:auto"> Mostrar também os de anos anteriores</label>
+    <div style="overflow-x:auto"><table id="t-fer"><thead><tr><th>Data</th><th>Nome</th><th>Vale para</th><th></th></tr></thead><tbody></tbody></table></div>
+    <p class="mut" id="fer-vazio"></p>
+    <hr>
+    <b id="fer-titulo">Incluir feriado</b>
+    <div class="grid2">
+      <div><label for="fer-data">Data</label><input id="fer-data" type="date"></div>
+      <div><label for="fer-nome">Nome</label><input id="fer-nome" maxlength="80" placeholder="ex.: Carnaval (segunda-feira) 2027"></div>
+    </div>
+    <div id="fer-escopo"></div>
+    <div class="acoes" style="margin-top:8px"><button class="b" id="fer-salvar" type="button">Incluir feriado</button><button class="b sec hide" id="fer-cancelar" type="button">Cancelar edição</button></div>
+    <hr>
+    <b>Feriados móveis (Carnaval, Quarta de Cinzas, Sexta-feira Santa, Corpus Christi)</b>
+    <p class="mut">Informe UMA das três datas do ano; o programa calcula as outras e confere se a data bate com a Páscoa. A <b>Quarta-feira de Cinzas</b> entra sempre (expediente parcial: não conta prazo). Depois de incluir, cada dia pode ser editado ou excluído acima.</p>
+    <div class="grid2">
+      <div><label for="mv-tipo">Data que você vai informar</label><select id="mv-tipo"><option value="carnaval">Terça-feira de Carnaval</option><option value="pascoa">Domingo de Páscoa</option><option value="corpus">Corpus Christi (quinta-feira)</option></select></div>
+      <div><label for="mv-data">Data</label><input id="mv-data" type="date"></div>
+    </div>
+    <label><input type="checkbox" id="mv-carn" style="width:auto" checked> Carnaval (segunda e terça)</label>
+    <label><input type="checkbox" id="mv-sexta" style="width:auto" checked> Sexta-feira Santa</label>
+    <label><input type="checkbox" id="mv-corpus" style="width:auto" checked> Corpus Christi</label>
+    <div id="mv-escopo"></div>
+    <div class="acoes" style="margin-top:8px"><button class="b sec" id="mv-ver" type="button">Calcular e mostrar</button><button class="b" id="mv-incluir" type="button" disabled>Incluir estes dias</button></div>
+    <div id="mv-res" class="mut" style="margin-top:8px"></div>
   </div>
   <div class="card">
     <label><input type="checkbox" id="e-ativo" style="width:auto"> Enviar alerta por e-mail quando houver movimentação nova</label>
@@ -2278,7 +2305,7 @@ $("#dz-x").onclick = () => dPrazo.close();
 ["#dz-dias", "#dz-data"].forEach(i => $(i).onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); $("#dz-calc").click(); } });
 $("#dz-calc").onclick = async () => {
   try {
-    const r = await api("/api/prazo", "POST", { data: $("#dz-data").value, dias: Number($("#dz-dias").value) });
+    const r = await api("/api/prazo", "POST", { data: $("#dz-data").value, dias: Number($("#dz-dias").value), numero: PRAZO_CTX ? PRAZO_CTX.numero : "" });
     const dsem = (iso) => { const [a, m, d] = iso.split("-").map(Number); return ["domingo","segunda-feira","terça-feira","quarta-feira","quinta-feira","sexta-feira","sábado"][new Date(a, m - 1, d).getDay()]; };
     $("#dz-res").innerHTML = `<div class="card dest d-ok"><span class="mut">Vencimento (${r.dias} dias úteis)</span><b style="font-size:calc(20px * var(--e));display:block">${fmt(r.vencimento)} (${dsem(r.vencimento)})</b></div>
       <details open><summary><b>Memória de cálculo</b></summary><ol style="margin:6px 0 0 18px;padding:0">${r.memoria.map(m => `<li style="margin:4px 0">${esc(m)}</li>`).join("")}</ol></details>`;
@@ -2448,8 +2475,9 @@ async function carregarConfig() {
   const v = c.varredura; $("#v-ativa").checked = v.ativa; $("#v-bloco").value = v.bloco; $("#v-int").value = v.intervalo_min; $("#v-ini").value = v.inicio;
   capacidade();
   $("#m-auto").checked = c.monitoramento.auto_sem_oab; $("#m-dias").value = c.monitoramento.auto_dias;
-  const pz = c.prazos || { feriados_extras: [], recesso: { ativo: true, inicio: "12-20", fim: "01-19" } };
-  $("#z-extras").value = (pz.feriados_extras || []).join("\n"); $("#z-rec").checked = pz.recesso.ativo; $("#z-ini").value = pz.recesso.inicio; $("#z-fim").value = pz.recesso.fim;
+  const pz = c.prazos || { recesso: { ativo: true, inicio: "12-20", fim: "01-19" } };
+  carregarFeriados().catch(() => {});
+  $("#z-rec").checked = pz.recesso.ativo; $("#z-ini").value = pz.recesso.inicio; $("#z-fim").value = pz.recesso.fim;
   $("#jn-ativa").checked = c.janela_propria !== false;
   const ag = c.agenda || { email_ativo: true, hora: "07:00", geral_recebe_tudo: true };
   $("#ag-ativo").checked = ag.email_ativo; $("#ag-hora").value = ag.hora; $("#ag-geral").checked = ag.geral_recebe_tudo;
@@ -2486,7 +2514,7 @@ $("#b-cfg").onclick = async () => {
     await api("/api/config", "POST", { api_key: $("#k-key").value, dje_ativo: $("#k-dje").checked, intervalo_horas: $("#k-int").value,
       varredura: { ativa: $("#v-ativa").checked, bloco: $("#v-bloco").value, intervalo_min: $("#v-int").value, inicio: $("#v-ini").value },
       monitoramento: { auto_sem_oab: $("#m-auto").checked, auto_dias: $("#m-dias").value },
-      prazos: { feriados_extras: $("#z-extras").value, recesso: { ativo: $("#z-rec").checked, inicio: $("#z-ini").value, fim: $("#z-fim").value } },
+      prazos: { recesso: { ativo: $("#z-rec").checked, inicio: $("#z-ini").value, fim: $("#z-fim").value } },
       email: { ativo: $("#e-ativo").checked, smtp_host: $("#e-host").value, smtp_porta: $("#e-porta").value, usuario: $("#e-user").value,
                senha: $("#e-senha").value, remetente: $("#e-rem").value, destinatario: $("#e-dest").value } });
     aviso("Configurações salvas."); carregarConfig();
@@ -2496,6 +2524,71 @@ $("#jn-salvar").onclick = async () => { try { await api("/api/config", "POST", {
 $("#ag-salvar").onclick = async () => { try { await api("/api/config", "POST", { agenda: { email_ativo: $("#ag-ativo").checked, hora: $("#ag-hora").value, geral_recebe_tudo: $("#ag-geral").checked } }); aviso("Resumo da agenda salvo."); carregarConfig(); } catch (e) { aviso(e.message); } };
 $("#ag-agora").onclick = async () => { try { const r = await api("/api/agenda/enviar-resumo", "POST", {}); aviso(r.enviados ? `${r.enviados} e-mail(s) enviado(s).` : (r.erros ? "Falha no envio: veja o log." : "Nada a enviar agora (" + r.motivo + ").")); } catch (e) { aviso(e.message); } };
 $("#b-teste").onclick = async () => { try { await api("/api/email/teste", "POST", {}); aviso("E-mail de teste enviado."); } catch (e) { aviso(e.message); } };
+
+// feriados cadastrados (v0.8.6.3)
+let FER = { feriados: [], tribunais: [] }, FER_ED = null;
+function montarEscopo(id) {
+  const box = $("#" + id);
+  const grupos = {}; FER.tribunais.forEach(t => (grupos[t.grupo] = grupos[t.grupo] || []).push(t.alias));
+  box.innerHTML = `<label>Vale para</label>
+    <label><input type="radio" name="${id}-ab" value="nacional" style="width:auto" checked> Nacional (todos os tribunais)</label>
+    <label><input type="radio" name="${id}-ab" value="tribunais" style="width:auto"> Só os tribunais marcados abaixo</label>
+    <div class="${id}-lista hide">` + Object.keys(grupos).map(g => `<details ${g === "Justiça Estadual" ? "open" : ""}><summary>${esc(g)}</summary><div style="display:flex;flex-wrap:wrap;gap:4px 14px">` +
+      grupos[g].map(a => `<label style="margin:0"><input type="checkbox" data-trib="${a}" style="width:auto"> ${a.toUpperCase()}</label>`).join("") + "</div></details>").join("") + "</div>";
+  box.querySelectorAll("input[type=radio]").forEach(r => r.onchange = () => box.querySelector("." + id + "-lista").classList.toggle("hide", box.querySelector("input[type=radio]:checked").value !== "tribunais"));
+}
+const lerEscopo = (id) => { const b = $("#" + id); const ab = b.querySelector("input[type=radio]:checked").value;
+  return { abrangencia: ab, tribunais: [...b.querySelectorAll("input[data-trib]:checked")].map(x => x.dataset.trib) }; };
+function poeEscopo(id, tribs) { const b = $("#" + id); const t = tribs && tribs.length;
+  b.querySelector(`input[type=radio][value=${t ? "tribunais" : "nacional"}]`).checked = true; b.querySelector("." + id + "-lista").classList.toggle("hide", !t);
+  b.querySelectorAll("input[data-trib]").forEach(x => x.checked = !!t && tribs.includes(x.dataset.trib)); }
+async function carregarFeriados() {
+  FER = await api("/api/feriados");
+  if (!$("#fer-escopo").dataset.ok) { montarEscopo("fer-escopo"); montarEscopo("mv-escopo"); $("#fer-escopo").dataset.ok = 1; }
+  desenharFeriados();
+}
+function desenharFeriados() {
+  const ano = String(new Date().getFullYear()), todos = $("#fer-passados").checked;
+  const l = FER.feriados.filter(f => todos || f.data.slice(0, 4) >= ano);
+  $("#t-fer tbody").innerHTML = l.map(f => `<tr><td>${esc(dataBr(f.data))}</td><td>${esc(f.nome)}</td><td>${f.tribunais.length ? esc(f.tribunais.map(x => x.toUpperCase()).join(", ")) : "Nacional"}</td>
+    <td style="white-space:nowrap"><button class="b sec" data-fe="${f.id}" type="button">Editar</button> <button class="b sec" data-fx="${f.id}" type="button">Excluir</button></td></tr>`).join("");
+  $("#fer-vazio").textContent = l.length ? "" : "Nenhum feriado cadastrado" + (todos ? "." : " de " + ano + " em diante.");
+}
+$("#fer-passados").onchange = desenharFeriados;
+$("#t-fer").onclick = async (e) => {
+  const be = e.target.closest("button[data-fe]"), bx = e.target.closest("button[data-fx]");
+  if (be) { const f = FER.feriados.find(x => x.id === Number(be.dataset.fe)); if (!f) return;
+    FER_ED = f.id; $("#fer-data").value = f.data; $("#fer-nome").value = f.nome; poeEscopo("fer-escopo", f.tribunais);
+    $("#fer-titulo").textContent = "Editar feriado"; $("#fer-salvar").textContent = "Salvar alteração"; $("#fer-cancelar").classList.remove("hide"); $("#fer-data").scrollIntoView({ block: "center" }); }
+  if (bx) { const f = FER.feriados.find(x => x.id === Number(bx.dataset.fx)); if (!f) return;
+    if (!await confirmar(`Excluir o feriado “${f.nome}” (${dataBr(f.data)})? Os prazos passam a ser calculados sem ele.`, { titulo: "Excluir feriado", ok: "Excluir", perigo: true })) return;
+    try { await api("/api/feriados/" + f.id, "DELETE"); if (FER_ED === f.id) limparFeriado(); await carregarFeriados(); aviso("Feriado excluído."); } catch (er) { aviso(er.message); } }
+};
+function limparFeriado() { FER_ED = null; $("#fer-data").value = ""; $("#fer-nome").value = ""; poeEscopo("fer-escopo", []); $("#fer-titulo").textContent = "Incluir feriado";
+  $("#fer-salvar").textContent = "Incluir feriado"; $("#fer-cancelar").classList.add("hide"); }
+$("#fer-cancelar").onclick = limparFeriado;
+$("#fer-salvar").onclick = async () => {
+  const corpo = { data: $("#fer-data").value, nome: $("#fer-nome").value, ...lerEscopo("fer-escopo") };
+  try { await api(FER_ED ? "/api/feriados/" + FER_ED : "/api/feriados", "POST", corpo); const ed = !!FER_ED; limparFeriado(); await carregarFeriados(); aviso(ed ? "Feriado alterado." : "Feriado incluído."); }
+  catch (er) { aviso(er.message); }
+};
+let MV_OK = false;
+const mvCorpo = (salvar) => ({ tipo: $("#mv-tipo").value, data: $("#mv-data").value, salvar, ...lerEscopo("mv-escopo"),
+  incluir: { carnaval: $("#mv-carn").checked, sexta_santa: $("#mv-sexta").checked, corpus: $("#mv-corpus").checked } });
+["#mv-tipo", "#mv-data", "#mv-carn", "#mv-sexta", "#mv-corpus"].forEach(i => $(i).onchange = () => { MV_OK = false; $("#mv-incluir").disabled = true; });
+$("#mv-escopo").onchange = () => { $("#mv-incluir").disabled = true; };
+$("#mv-ver").onclick = async () => {
+  try { const r = await api("/api/feriados/moveis", "POST", mvCorpo(false));
+    $("#mv-res").innerHTML = `Páscoa de ${r.ano}: <b>${esc(dataBr(r.pascoa))}</b>. Serão cadastrados (${r.dias[0] && r.dias[0].tribunais.length ? esc(r.dias[0].tribunais.map(x => x.toUpperCase()).join(", ")) : "Nacional"}):<ul style="margin:4px 0 0 18px">` +
+      r.dias.map(d => `<li>${esc(dataBr(d.data))} — ${esc(d.nome)}</li>`).join("") + "</ul>"; $("#mv-incluir").disabled = false; }
+  catch (er) { $("#mv-res").innerHTML = `<span class="err">${esc(er.message)}</span>`; $("#mv-incluir").disabled = true; }
+};
+$("#mv-incluir").onclick = async () => {
+  try { const r = await api("/api/feriados/moveis", "POST", mvCorpo(true)); $("#mv-incluir").disabled = true;
+    $("#mv-res").textContent = `${r.incluidos} dia(s) incluído(s)` + (r.incluidos < r.dias.length ? `; ${r.dias.length - r.incluidos} já estavam cadastrados.` : "."); await carregarFeriados(); }
+  catch (er) { aviso(er.message); }
+};
+$("#z-salvar").onclick = async () => { try { await api("/api/config", "POST", { prazos: { recesso: { ativo: $("#z-rec").checked, inicio: $("#z-ini").value, fim: $("#z-fim").value } } }); aviso("Recesso salvo."); carregarConfig(); } catch (e) { aviso(e.message); } };
 
 // sobre
 const PEND = '<span class="warn">Pendente de definição</span>';

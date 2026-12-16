@@ -253,7 +253,7 @@ def r_penhora_proc(h, pid):
     if pos in ("executado", "exequente"):
         p["posicao"] = pos
     cfg = CTX.config.dados.get("prazos") or {}
-    h.json(risco.avaliar(CTX.banco, p, prazos.Calendario(cfg.get("feriados_extras"), cfg.get("recesso"))))
+    h.json(risco.avaliar(CTX.banco, p, prazos.calendario_de(cfg)))
 
 
 def r_posicao(h, pid):
@@ -347,14 +347,152 @@ def r_calendario_dias(h):
     if ate < de or (ate - de).days > 400:
         return h.json({"erro": "Intervalo inválido."}, 400)
     cfg = CTX.config.dados.get("prazos", {})
-    cal = prazos.Calendario(cfg.get("feriados_extras"), cfg.get("recesso"))
+    cal = prazos.calendario_de(cfg)
     out, d = [], de
     while d <= ate:
-        f, r = cal.feriado(d), cal.em_recesso(d)
+        f, r = cal.feriado(d, todos=True), cal.em_recesso(d)
         if f or r:
             out.append({"dia": d.isoformat(), "feriado": f or "", "recesso": r})
         d += dt.timedelta(days=1)
     h.json(out)
+
+
+# ---- feriados cadastrados (v0.8.6.3)
+def _feriados():
+    pz = CTX.config.dados.setdefault("prazos", {})
+    return pz.setdefault("feriados", [])
+
+
+def _tribs_validos(lista):
+    ok = {a for a, _ in datajud.lista_tribunais()}
+    lista = [str(x).lower() for x in (lista or [])]
+    ruim = [x for x in lista if x not in ok]
+    if ruim:
+        raise prazos.ErroPrazo("Tribunal desconhecido: " + ", ".join(ruim))
+    return sorted(set(lista))
+
+
+def _feriado_de(c):
+    nome = str(c.get("nome") or "").strip()
+    if not 1 <= len(nome) <= 80:
+        raise prazos.ErroPrazo("Informe o nome do feriado (até 80 caracteres).")
+    data = prazos.data_de_texto(c.get("data")).isoformat()
+    if c.get("abrangencia") == "tribunais":
+        tribs = _tribs_validos(c.get("tribunais"))
+        if not tribs:
+            raise prazos.ErroPrazo("Escolha ao menos um tribunal, ou marque “Nacional”.")
+    else:
+        tribs = []
+    return {"data": data, "nome": nome, "tribunais": tribs}
+
+
+def _escopo_txt(f):
+    return ", ".join(x.upper() for x in f["tribunais"]) if f["tribunais"] else "Nacional"
+
+
+def r_feriados_get(h):
+    pz = CTX.config.dados.setdefault("prazos", {})
+    if pz.get("feriados_extras"):  # migra a lista antiga (texto livre) para o cadastro novo, como feriados nacionais
+        with CTX.config.lock:
+            lista = _feriados()
+            for x in pz["feriados_extras"]:
+                try:
+                    d = prazos.data_de_texto(str(x).split()[0]).isoformat()
+                except (prazos.ErroPrazo, IndexError):
+                    continue
+                nome = " ".join(str(x).split()[1:])[:80] or "feriado cadastrado"
+                if not any(f["data"] == d and f["nome"] == nome and not f["tribunais"] for f in lista):
+                    lista.append({"id": max([f["id"] for f in lista] + [0]) + 1, "data": d, "nome": nome, "tribunais": []})
+            pz["feriados_extras"] = []
+        CTX.config.salvar()
+    lista = sorted(_feriados(), key=lambda f: (f["data"], f["id"]))
+    h.json({"feriados": lista,
+            "tribunais": [{"alias": a, "grupo": g} for a, g in datajud.lista_tribunais()]})
+
+
+def r_feriado_novo(h):
+    try:
+        f = _feriado_de(h.corpo())
+    except prazos.ErroPrazo as e:
+        return h.json({"erro": str(e)}, 400)
+    with CTX.config.lock:
+        lista = _feriados()
+        if len(lista) >= 500:
+            return h.json({"erro": "Limite de 500 feriados cadastrados."}, 400)
+        if any(x["data"] == f["data"] and x["nome"] == f["nome"] and x["tribunais"] == f["tribunais"] for x in lista):
+            return h.json({"erro": "Esse feriado já está cadastrado."}, 409)
+        f["id"] = max([x["id"] for x in lista] + [0]) + 1
+        lista.append(f)
+    CTX.config.salvar()
+    h.auditar("feriado_incluido", f"{f['data']} {f['nome']} ({_escopo_txt(f)})")
+    h.json(f)
+
+
+def r_feriado_editar(h, fid):
+    fid = int(fid)
+    try:
+        novo = _feriado_de(h.corpo())
+    except prazos.ErroPrazo as e:
+        return h.json({"erro": str(e)}, 400)
+    with CTX.config.lock:
+        f = next((x for x in _feriados() if x["id"] == fid), None)
+        if not f:
+            return h.json({"erro": "Feriado não encontrado."}, 404)
+        antes = f"{f['data']} {f['nome']} ({_escopo_txt(f)})"
+        f.update(novo)
+    CTX.config.salvar()
+    h.auditar("feriado_editado", f"{antes} -> {novo['data']} {novo['nome']} ({_escopo_txt(novo)})")
+    h.json(f)
+
+
+def r_feriado_excluir(h, fid):
+    fid = int(fid)
+    with CTX.config.lock:
+        lista = _feriados()
+        f = next((x for x in lista if x["id"] == fid), None)
+        if not f:
+            return h.json({"erro": "Feriado não encontrado."}, 404)
+        lista.remove(f)
+    CTX.config.salvar()
+    h.auditar("feriado_excluido", f"{f['data']} {f['nome']} ({_escopo_txt(f)})")
+    h.json({"ok": True})
+
+
+def r_feriados_moveis(h):
+    """Calcula Carnaval, Quarta de Cinzas, Sexta-feira Santa e Corpus Christi a partir de UMA data. Com salvar=true, cadastra."""
+    c = h.corpo()
+    try:
+        m = prazos.moveis_a_partir_de(c.get("tipo"), c.get("data"))
+        tribs = _tribs_validos(c.get("tribunais")) if c.get("abrangencia") == "tribunais" else []
+        if c.get("abrangencia") == "tribunais" and not tribs:
+            raise prazos.ErroPrazo("Escolha ao menos um tribunal, ou marque “Nacional”.")
+    except prazos.ErroPrazo as e:
+        return h.json({"erro": str(e)}, 400)
+    inc = c.get("incluir") or {}
+    ano = m["ano"]
+    itens = []
+    if inc.get("carnaval", True):
+        itens += [(m["carnaval_segunda"], f"Carnaval (segunda-feira) {ano}"), (m["carnaval_terca"], f"Carnaval (terça-feira) {ano}")]
+    itens.append((m["quarta_cinzas"], f"Quarta-feira de Cinzas {ano} (expediente parcial: não conta prazo)"))
+    if inc.get("sexta_santa", True):
+        itens.append((m["sexta_santa"], f"Sexta-feira Santa {ano}"))
+    if inc.get("corpus", True):
+        itens.append((m["corpus"], f"Corpus Christi {ano}"))
+    prev = [{"data": d.isoformat(), "nome": n, "tribunais": tribs} for d, n in itens]
+    novos = 0
+    if c.get("salvar"):
+        with CTX.config.lock:
+            lista = _feriados()
+            for f in prev:
+                if any(x["data"] == f["data"] and x["nome"] == f["nome"] and x["tribunais"] == f["tribunais"] for x in lista):
+                    f["ja_existia"] = True
+                    continue
+                f["id"] = max([x["id"] for x in lista] + [0]) + 1
+                lista.append({k: f[k] for k in ("id", "data", "nome", "tribunais")})
+                novos += 1
+        CTX.config.salvar()
+        h.auditar("feriados_moveis_incluidos", f"{ano}: {novos} dia(s) ({_escopo_txt({'tribunais': tribs})})")
+    h.json({"ano": ano, "pascoa": m["pascoa"].isoformat(), "dias": prev, "incluidos": novos})
 
 
 def _pid_ok(h, pid):
@@ -544,11 +682,15 @@ def r_prazo(h):
     c = h.corpo()
     try:
         cfg = CTX.config.dados.get("prazos", {})
-        cal = prazos.Calendario(cfg.get("feriados_extras"), cfg.get("recesso"))
+        trib = datajud.alias_do_numero(c.get("numero") or "") or (str(c.get("tribunal") or "").lower() or None)
+        cal = prazos.calendario_de(cfg, trib)
         dias = c.get("dias")
         if isinstance(dias, str) and dias.strip().isdigit():
             dias = int(dias.strip())
         res = prazos.calcular(prazos.data_de_texto(c.get("data")), dias, cal)
+        res["tribunal"] = trib or ""
+        res["memoria"].append(f"Tribunal considerado: {trib.upper()} (feriados nacionais e os cadastrados para ele)." if trib
+                              else "Tribunal não identificado: só feriados nacionais foram considerados (feriados cadastrados para tribunais específicos NÃO entraram).")
     except prazos.ErroPrazo as e:
         return h.json({"erro": str(e)}, 400)
     h.json(res)
@@ -1197,6 +1339,11 @@ ROTAS = [
     ("POST", r"/api/processos/responsavel", r_responsavel, "usu"),
     ("GET", r"/api/equipe", r_equipe, "usu"),
     ("POST", r"/api/prazo", r_prazo, "usu"),
+    ("GET", r"/api/feriados", r_feriados_get, "usu"),
+    ("POST", r"/api/feriados", r_feriado_novo, "adm"),
+    ("POST", r"/api/feriados/moveis", r_feriados_moveis, "adm"),
+    ("POST", r"/api/feriados/(\d+)", r_feriado_editar, "adm"),
+    ("DELETE", r"/api/feriados/(\d+)", r_feriado_excluir, "adm"),
     ("GET", r"/api/diagnostico/dje", r_diag_dje, "adm"),
     ("GET", r"/api/oabs", r_oabs, "usu"),
     ("POST", r"/api/oabs", r_oab_add, "adm"),

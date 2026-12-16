@@ -348,7 +348,7 @@ class EmailResponsavel(Base):
 class Pagina(unittest.TestCase):
     def test_pagina_tem_os_novos_controles(self):
         html = (HERE.parent / "static" / "index.html").read_text(encoding="utf-8")
-        for tok in ("p-sit", "d-prazo", "dz-calc", "d-resp", "b-resp-lote", "z-extras", "/api/publicacoes/situacao", "/api/prazo", "/api/processos/responsavel"):
+        for tok in ("p-sit", "d-prazo", "dz-calc", "d-resp", "b-resp-lote", "fer-card", "/api/publicacoes/situacao", "/api/prazo", "/api/processos/responsavel"):
             self.assertIn(tok, html)
         self.assertNotIn("confirm(", html.replace("confirmar(", ""))
 

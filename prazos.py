@@ -7,7 +7,7 @@ Regras (conferidas no texto legal em 23/11/2026):
 - CPC art. 224, § 3º e Lei 11.419/2006 art. 4º, § 4º: a contagem começa no primeiro dia útil que seguir ao da publicação.
 - CPC art. 220: suspende-se o curso do prazo de 20/12 a 20/01, inclusive. PADRÃO ADOTADO: 20/12 a 19/01 (decisão do titular, 26/11/2026; prazo mais curto na dúvida; 20/01 conta como dia útil nacional). Configurável.
 - Feriados nacionais: Lei 662/1949 (1/1, 21/4, 1/5, 7/9, 2/11, 15/11, 25/12), Lei 6.802/1980 (12/10) e Lei 14.759/2023 (20/11).
-Só entram feriados nacionais (e os "extras" que a administração cadastrar). Na dúvida, o programa escolhe o prazo MAIS CURTO.
+Entram os feriados nacionais e os que a administração cadastrar (nacionais ou restritos a tribunais; v0.8.6.3). Na dúvida, o programa escolhe o prazo MAIS CURTO.
 
 Interpretação adotada (não está escrita na lei): a data da publicação usa dias úteis comuns (fim de semana e feriados);
 o recesso de fim de ano suspende só a CONTAGEM do prazo, não adia a data de publicação.
@@ -29,7 +29,7 @@ DIAS_SEMANA = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", 
 RECESSO_PADRAO = {"ativo": True, "inicio": "12-20", "fim": "01-19"}
 MAX_DIAS = 400
 AVISO = ("Ferramenta de apoio: NÃO substitui a conferência nos portais do tribunal nem a análise do advogado. "
-         "Considera apenas feriados nacionais (e os extras cadastrados em Configurações). Não considera feriados estaduais ou municipais, "
+         "Considera os feriados nacionais e os cadastrados em Configurações (nacionais ou do tribunal do processo, quando identificado); Carnaval, Sexta-feira Santa e Corpus Christi só entram se cadastrados. Não considera outros feriados estaduais ou municipais, "
          "suspensões ou prorrogações por ato do tribunal, indisponibilidade do sistema, prazo em dobro ou diferenciado, nem o prazo que a lei "
          "ou o juiz fixou para o caso: confira tudo antes de se basear nesta data.")
 
@@ -56,16 +56,24 @@ def data_de_texto(txt):
 
 
 class Calendario:
-    def __init__(self, extras=None, recesso=None):
-        self.extras = {}
+    """extras: lista de strings "AAAA-MM-DD nome" (valem para todos) ou dicts {"data","nome","tribunais":[...]}.
+    tribunais vazio = nacional. `tribunal` (ex.: "tjrj") escolhe quais feriados restritos a tribunais entram na contagem;
+    sem tribunal só valem os nacionais (prazo mais curto na dúvida)."""
+
+    def __init__(self, extras=None, recesso=None, tribunal=None):
+        self.extras = {}  # data -> [(nome, frozenset(tribunais))]
+        self.tribunal = (tribunal or "").lower() or None
+        self._extras_brutos, self._recesso_bruto = extras, recesso
         for e in (extras or []):
+            tribs = ()
             if isinstance(e, dict):
                 d, nome = e.get("data"), e.get("nome") or "feriado cadastrado"
+                tribs = e.get("tribunais") or ()
             else:
                 d, nome = (str(e).split(None, 1) + [""])[:2] if e else ("", "")
                 nome = nome or "feriado cadastrado"
             try:
-                self.extras[data_de_texto(d)] = nome
+                self.extras.setdefault(data_de_texto(d), []).append((nome, frozenset(str(x).lower() for x in tribs)))
             except ErroPrazo:
                 continue
         r = dict(RECESSO_PADRAO)
@@ -74,11 +82,25 @@ class Calendario:
         self.rec_ini = _mmdd(r["inicio"])
         self.rec_fim = _mmdd(r["fim"])
 
-    def feriado(self, d):
+    def para(self, tribunal):
+        """Mesmo calendário, para o tribunal indicado (alias do DataJud, ex.: "tjrj")."""
+        return Calendario(self._extras_brutos, self._recesso_bruto, tribunal)
+
+    def feriado(self, d, todos=False):
+        """Nome do feriado que vale para a contagem (nacional, ou restrito ao tribunal do calendário).
+        todos=True devolve também os restritos a outros tribunais, com o escopo no texto (para o calendário)."""
         nome = FERIADOS_FIXOS.get((d.month, d.day))
         if nome:
             return nome
-        return self.extras.get(d)
+        achados = []
+        for n, tribs in self.extras.get(d, []):
+            if not tribs:
+                return n
+            if self.tribunal in tribs:
+                return n
+            if todos:
+                achados.append(f"{n} ({', '.join(sorted(x.upper() for x in tribs))})")
+        return "; ".join(achados) if achados else None
 
     def em_recesso(self, d):
         if not self.recesso_ativo:
@@ -147,3 +169,48 @@ def calcular(disponibilizacao, dias, calendario=None):
         passos.append("Recesso de fim de ano DESLIGADO nas configurações.")
     return {"disponibilizacao": disp.isoformat(), "publicacao": publicacao.isoformat(), "inicio": inicio.isoformat(),
             "vencimento": venc.isoformat(), "dias": dias, "memoria": passos, "aviso": AVISO}
+
+
+def calendario_de(cfg, tribunal=None):
+    """Monta o Calendario a partir da seção `prazos` da configuração (lista antiga + cadastro novo de feriados)."""
+    cfg = cfg or {}
+    return Calendario(list(cfg.get("feriados_extras") or []) + list(cfg.get("feriados") or []), cfg.get("recesso"), tribunal)
+
+
+def pascoa(ano):
+    """Domingo de Páscoa (calendário gregoriano; algoritmo de Meeus/Jones/Butcher)."""
+    a, b, c = ano % 19, ano // 100, ano % 100
+    d, e = b // 4, b % 4
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = c // 4, c % 4
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    mes, dia = divmod(h + l - 7 * m + 114, 31)
+    return dt.date(ano, mes, dia + 1)
+
+
+def moveis_a_partir_de(tipo, data):
+    """Dado UM dos três: 'pascoa', 'carnaval' (a TERÇA-feira de Carnaval) ou 'corpus' (Corpus Christi, quinta-feira),
+    calcula os demais. Confere o dia da semana e se a data bate com a Páscoa do ano. Levanta ErroPrazo."""
+    d = data_de_texto(data)
+    if tipo == "pascoa":
+        p = d
+        if d.weekday() != 6:
+            raise ErroPrazo("A Páscoa cai sempre num domingo; confira a data.")
+    elif tipo == "carnaval":
+        if d.weekday() != 1:
+            raise ErroPrazo("Informe a TERÇA-feira de Carnaval (a data informada não é terça-feira).")
+        p = d + dt.timedelta(days=47)
+    elif tipo == "corpus":
+        if d.weekday() != 3:
+            raise ErroPrazo("Corpus Christi cai sempre numa quinta-feira; confira a data.")
+        p = d - dt.timedelta(days=60)
+    else:
+        raise ErroPrazo("Tipo inválido (use pascoa, carnaval ou corpus).")
+    if p != pascoa(p.year):
+        raise ErroPrazo(f"A data não confere: a Páscoa de {p.year} é em {_br(pascoa(p.year))}. Confira o que foi digitado.")
+    D = dt.timedelta
+    return {"ano": p.year, "pascoa": p, "carnaval_segunda": p - D(days=48), "carnaval_terca": p - D(days=47),
+            "quarta_cinzas": p - D(days=46), "sexta_santa": p - D(days=2), "corpus": p + D(days=60)}

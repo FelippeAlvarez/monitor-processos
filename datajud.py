@@ -103,6 +103,26 @@ def alias_tribunal(j, tr):
     raise TribunalNaoSuportado(f"Tribunal não mapeado (J={j}, TR={tr:02d}).")
 
 
+def lista_tribunais():
+    """Todos os tribunais com índice na API pública: [(alias, grupo)] — usado para escolher a abrangência de feriados."""
+    out = [("stj", "Superiores"), ("tst", "Superiores"), ("tse", "Superiores"), ("stm", "Superiores")]
+    out += [(f"trf{i}", "Justiça Federal") for i in range(1, 7)]
+    out += [(f"trt{i}", "Justiça do Trabalho") for i in range(1, 25)]
+    out += [(f"tj{u}", "Justiça Estadual") for u in _UFS.values()]
+    out += [(f"tre-{u}", "Justiça Eleitoral") for u in _UFS.values()]
+    out += [("tjmmg", "Justiça Militar Estadual"), ("tjmrs", "Justiça Militar Estadual"), ("tjmsp", "Justiça Militar Estadual")]
+    return out
+
+
+def alias_do_numero(numero):
+    """Alias do tribunal a partir do número CNJ, ou None se o número/tribunal não for reconhecido."""
+    try:
+        n = interpretar_numero(numero)
+        return alias_tribunal(n["j"], n["tr"])
+    except (ErroNumero, TribunalNaoSuportado):
+        return None
+
+
 def normalizar_data(valor):
     s = str(valor or "").strip()
     if re.fullmatch(r"\d{14}", s):
