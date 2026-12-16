@@ -1,0 +1,81 @@
+# Monitor de Processos — HISTORICO.md
+
+Este arquivo existe para que qualquer sessão nova (ou pessoa) retome o trabalho sem depender de conversa antiga. Não contém dados de clientes nem números de processos reais.
+
+## 1. Cabeçalho
+- Programa: Monitor de Processos (DataJud + DJEN/Comunica PJe), painel web com SQLite, para a equipe de 5 pessoas da ASA Advocacia; substitui o Gojur.
+- Titular (copyright): Felippe Alvarez de Sá. Licença: proprietária (arquivo LICENSE).
+- Onde roda: hoje no PC do titular (`iniciar.bat`, celular na mesma rede: `iniciar-celular.bat`, porta 8765). Plano: computador Windows do escritório, sempre ligado, como servidor único.
+- Repositório: github.com/FelippeAlvarez/monitor-processos (público — por isso nada de dados de clientes aqui).
+- **Versão atual: 0.8.6.2** (arquivo `sobre.json`, campo `versao`; também README e MANUAL).
+
+## 2. Como retomar
+1. Ler este arquivo, depois `ROTEIRO.md` (decisões e pendências detalhadas) e a seção final do `MANUAL.md`.
+2. Testes: `python3 -W ignore -m unittest discover -s tests` (cerca de 350 testes, ~150 s; todos devem passar).
+3. Tela: abrir o painel (`iniciar.bat`) e conferir em tela larga e em 360–412 px, com texto 85% e 150% (sem rolagem horizontal, sem erro de JavaScript).
+4. Ao publicar versão: mudar `sobre.json`, README, MANUAL, este arquivo e fazer commit único com o código.
+5. Limite do ambiente de desenvolvimento: não alcança DataJud/DJEN; validação com dados reais só no PC do titular.
+6. Só biblioteca padrão do Python (3.9+). Não há instalador .exe (Windows 11 bloqueia): pasta + `iniciar.bat`.
+
+## 3. Mapa do código
+| Arquivo | Função |
+|---|---|
+| `app.py` | servidor HTTP, rotas (nível pub/usu/adm), sessão, API |
+| `db.py` | banco SQLite, migrações, remoção em cascata |
+| `datajud.py`, `dje.py` | consulta ao DataJud e ao DJEN |
+| `monitor.py` | varredura diária em blocos, filtros de OAB, automação |
+| `auth.py` | usuários, perfis, senhas, sessões |
+| `agenda.py`, `prazos.py`, `lembretes.py` | calendário, cálculo de prazos, avisos por e-mail |
+| `historico.py`, `gestao.py`, `risco.py` | linha do tempo, painel de gestão, risco de penhora |
+| `vinculos.py` | processos relacionados e sugestões de vínculo |
+| `pedidos.py` | pedidos de exclusão com decisão do administrador |
+| `importacao.py`, `partes.py`, `agrupar.py` | planilhas, partes, agrupamento de publicações |
+| `config.py`, `mailer.py`, `backup.py`, `janela.py` | configuração (inclui `apps_externos`), e-mail, backup, janela |
+| `static/index.html` | todo o painel (HTML+CSS+JS em um arquivo) |
+| `tests/` | testes automáticos |
+
+## 4. Histórico de versões
+| Data | Versão | O que mudou |
+|---|---|---|
+| 11/11/2026 | 0.3.2–0.3.3 | Monitor DataJud + DJEN, filtros OAB/CPF/CNPJ; modo rede com código de acesso |
+| 11/11/2026 | 0.4.0 | Equipe: login por usuário, perfis, auditoria, backup diário |
+| 11/11/2026 | 0.5.0–0.5.2 | Varredura diária em blocos, importação de planilhas, OAB, arquivamento, monitorar por processo |
+| 16–19/11/2026 | 0.5.3–0.5.4 | Aparência (estilos, claro/escuro); diagnóstico do DJEN |
+| 23–24/11/2026 | 0.6.0–0.6.4 | Publicações para a equipe; DJEN separado; página inicial; filtros |
+| 24/11/2026 | 0.7.0–0.7.3 | Agenda/calendário, histórico do processo, prazos e lembretes, risco de penhora |
+| 25/11/2026 | 0.7.4–0.7.6 | Partes, pesquisa avulsa no DJEN, recesso padrão |
+| 26/11/2026 | 0.8.0–0.8.3 | Painel de gestão, links para o histórico, penhora facilitada |
+| 27/11/2026 | 0.8.3.1 | CNJ instável não gera erro em massa |
+| 30/11/2026 | 0.8.4–0.8.5 | Processos relacionados; sugestões de vínculo e relatório de diagnóstico |
+| 01/12/2026 | 0.8.6 | Modo celular; DJEN e filtros diários por padrão |
+| 09/12/2026 | 0.8.6.1 | Tamanho do texto (A−/A+) e contador "acompanhar" no risco de penhora |
+| 16/12/2026 | 0.8.6.2 | Menu reduzido (6 botões + subabas), botão Apps (3 apps do escritório), envelope de mensagens, pedido de exclusão com decisão do administrador, etiqueta "só cadastro"; testes: números de processo fictícios e datas relativas |
+
+## 5. Decisões registradas
+- 01/12/2026 — DJEN diário (pedido do titular: "Djen pode ser diária").
+- 09/12/2026 — Botões "A−" e "A+" no cabeçalho; Ctrl+roda já funciona e fica.
+- 16/12/2026 — "aprovada redução para 7 botões" (menu agrupado; o 7º será Leads).
+- 16/12/2026 — Apps: "todos tem repositório no github… Caso positivo, faça" → verificados os 3 repositórios e páginas; botão Apps abre os três.
+- 16/12/2026 — Leads: "todos como regra, mas tem que ter um botão para restringir ao responsável e ao admin" (informação sensível). Será feito DEPOIS do backup (v0.8.7).
+- 16/12/2026 — Exclusão: remoção sem arquivamento, com confirmação; se feita por quem não é admin, fica pendente; admin é avisado ao entrar e pode confirmar, recusar ou aguardar.
+- 16/12/2026 — Envelope (só desenho, título "mensagens"): pedidos pendentes e novos andamentos.
+- Anteriores: vínculos só por ação humana; alerta só do apenso/recurso para o principal; nada de risco de penhora por família; sem instalador .exe.
+- Recusas: sem lixeira de 30 dias por enquanto (adiada); sem edição dos endereços dos Apps na tela (adiada).
+- Cuidado de privacidade: números de processos de clientes foram retirados dos testes (substituídos por fictícios). Os antigos continuam no histórico do Git do repositório público; só reescrevendo o histórico ou tornando o repositório privado eles somem.
+
+## 6. Pendências do usuário
+1. Qual computador será o servidor (bloqueia a v0.8.7).
+2. Acesso remoto: usar Tailscale? (preços/HTTPS a confirmar na página oficial).
+3. Decidir se o repositório passa a ser privado ou se o histórico do Git é reescrito (números reais antigos nos testes).
+4. Rodar o relatório de diagnóstico de vínculos com os 4 pares reais e enviar o resultado.
+5. Enviar o log da varredura noturna (valida a pausa de 15 min, que é palpite).
+6. Logotipo para fundo claro.
+7. Conferir fim do recesso (`01-19`) e Intervalo = 24 em Configurações.
+8. Testar no Android real (não testado) e o envelope com andamentos novos reais (não testado).
+
+## 7. Próximas alterações (em ordem)
+1. v0.8.7 — servidor: tarefa agendada no boot, página de saúde + aviso por e-mail, backup diário (API de backup do SQLite) para pasta do Dropbox, Hosts permitidos, cookie Secure, ícone/PWA, acesso remoto. Condição: resposta da pendência 1.
+2. Piloto de 1–2 semanas.
+3. v0.9 — segurança: 2FA, limite de tentativas.
+4. Leads, em fases, só após backup: L1 ficha/contatos/origem/casos/linha do tempo/funil; L2 propostas e checklist de documentos (caminho do Dropbox, não arquivos); L3 virar cliente e ligar ao processo pelo CNJ; L4 lembretes de retorno. Exige tabela `clientes`, botão "restringir", texto de privacidade/LGPD atualizado, detecção de duplicados.
+5. Opcionais: editor dos endereços dos Apps; lixeira de 30 dias.

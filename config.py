@@ -13,6 +13,12 @@ PADRAO = {
     "base_url": datajud.BASE_URL_PADRAO,
     "intervalo_horas": 24,   # v0.8.6: padrão diário (antes 6 h)
     "porta": 8765,
+    # v0.8.6.2: atalhos do botão "Apps" (abrem em outra aba; cada app tem o seu próprio acesso)
+    "apps_externos": [
+        {"nome": "Cálculos de Cobrança", "url": "https://felippealvarez.github.io/calculos-cobranca/"},
+        {"nome": "Cobrança Condominial", "url": "https://felippealvarez.github.io/cobranca-condominial/"},
+        {"nome": "Administração de Locação", "url": "https://felippealvarez.github.io/AdmLoc/"},
+    ],
     "endpoints_override": {},
     "dje_ativo": True,
     "janela_propria": True,   # v0.7.4: abre o painel em janela de aplicativo (Chrome/Edge); desligado = navegador padrão

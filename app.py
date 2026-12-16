@@ -31,6 +31,7 @@ import janela
 import lembretes
 import partes
 import risco
+import pedidos
 import vinculos
 import prazos
 import backup
@@ -645,7 +646,7 @@ def r_log(h):
 
 
 def r_listar(h):
-    h.json(vinculos.enriquecer(CTX.banco, partes.enriquecer(CTX.banco, CTX.banco.listar())))
+    h.json(pedidos.marcar(CTX.banco, vinculos.enriquecer(CTX.banco, partes.enriquecer(CTX.banco, CTX.banco.listar()))))
 
 
 def _quando():
@@ -834,10 +835,43 @@ def r_adicionar(h):
 
 
 def r_remover(h, pid):
+    """Administrador: exclui na hora. Demais usuários: só registram um PEDIDO de exclusão (v0.8.6.2)."""
     p = CTX.banco.obter(int(pid))
-    CTX.banco.remover(int(pid))
-    if p:
-        h.auditar("processo_removido", p["numero"])
+    if not p:
+        return h.json({"ok": True})
+    if h.usuario["perfil"] == "admin":
+        CTX.banco.remover(int(pid))
+        h.auditar("processo_removido", f"{p['numero']} | em {_quando()} por {h.usuario['nome']}")
+        return h.json({"ok": True})
+    try:
+        ped = pedidos.criar(CTX.banco, p, h.usuario["nome"], h.corpo().get("motivo", ""))
+    except agenda.ErroAgenda as e:
+        return h.json({"erro": str(e)}, 409)
+    h.auditar("exclusao_solicitada", f"{p['numero']} | pedido {ped['id']} em {_quando()} por {h.usuario['nome']}")
+    h.json({"ok": True, "pendente": True, "pedido": ped["id"]})
+
+
+def r_mensagens(h):
+    """Envelope: pedidos de exclusão (admin) e resultados dos pedidos do próprio usuário. Os andamentos novos vêm da listagem."""
+    adm = h.usuario["perfil"] == "admin"
+    ab = pedidos.abertos(CTX.banco) if adm else []
+    meus = pedidos.meus(CTX.banco, h.usuario["nome"])
+    h.json({"pedidos": ab, "meus": meus, "pendentes": sum(1 for x in ab if x["status"] == "pendente"),
+            "resultados": sum(1 for x in meus if x["status"] in ("confirmado", "recusado"))})
+
+
+def r_pedido_decidir(h, pid):
+    c = h.corpo()
+    try:
+        ped = pedidos.decidir(CTX.banco, int(pid), str(c.get("acao") or ""), h.usuario["nome"], c.get("obs", ""))
+    except agenda.ErroAgenda as e:
+        return h.json({"erro": str(e)}, 400)
+    h.auditar("exclusao_" + ped["status"], f"{ped['numero']} | pedido {ped['id']} de {ped['solicitante']} | em {_quando()} por {h.usuario['nome']}")
+    h.json({"ok": True, "pedido": ped})
+
+
+def r_pedidos_ciencia(h):
+    pedidos.dar_ciencia(CTX.banco, h.usuario["nome"])
     h.json({"ok": True})
 
 
@@ -906,7 +940,8 @@ def r_sessao(h):
     """Público: diz se há alguém logado e se o sistema ainda precisa do primeiro administrador."""
     u = h.usuario
     h.json({"usuario": _usuario_json(u) if u else None, "precisa_setup": not CTX.auth.tem_usuarios(),
-            "versao": CTX.sobre.get("versao", "")})
+            "versao": CTX.sobre.get("versao", ""),
+            "apps": [x for x in (CTX.config.dados.get("apps_externos") or []) if str(x.get("url", "")).startswith("https://")] if u else []})
 
 
 def r_setup(h):
@@ -1179,6 +1214,9 @@ ROTAS = [
     ("GET", r"/api/processos", r_listar, "usu"),
     ("POST", r"/api/processos", r_adicionar, "usu"),
     ("DELETE", r"/api/processos/(\d+)", r_remover, "usu"),
+    ("GET", r"/api/mensagens", r_mensagens, "usu"),
+    ("POST", r"/api/pedidos-exclusao/(\d+)/decidir", r_pedido_decidir, "adm"),
+    ("POST", r"/api/pedidos-exclusao/ciencia", r_pedidos_ciencia, "usu"),
     ("GET", r"/api/processos/(\d+)/movimentos", r_movimentos, "usu"),
     ("POST", r"/api/processos/(\d+)/visto", r_visto, "usu"),
     ("POST", r"/api/processos/(\d+)/consultar", r_consultar_um, "usu"),

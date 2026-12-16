@@ -194,6 +194,17 @@
   .seg button[aria-checked="true"] { background:var(--card); color:var(--tx); font-weight:600; box-shadow:0 1px 3px rgba(0,0,0,.2); }
 
   .tamb { display:inline-flex; gap:4px; } .tamb button { min-width:36px; padding:4px 8px; font-weight:600; } .tamb button:disabled { opacity:.4; cursor:default; }
+  nav button.sub { display:none; }
+  .msgb { position:relative; display:inline-flex; align-items:center; padding:4px 8px !important; } .msgb .badge { position:absolute; top:-6px; right:-6px; }
+  .userb { display:inline-flex; align-items:center; gap:6px; }
+  .pop { position:fixed; z-index:80; background:var(--card); color:var(--tx); border:1px solid var(--bd); border-radius:var(--rad); box-shadow:0 8px 24px rgba(10,15,35,.25); min-width:210px; padding:4px; }
+  .pop button, .pop a { display:block; width:100%; box-sizing:border-box; text-align:left; padding:10px 14px; background:none; border:0; border-radius:6px; color:inherit; font:inherit; cursor:pointer; text-decoration:none; }
+  .pop button:hover, .pop a:hover { background:var(--bg); }
+  .subnav { display:flex; gap:6px; padding:10px 20px 0; flex-wrap:wrap; }
+  .subnav button { background:transparent; color:var(--mut); border:1px solid var(--bd); border-radius:999px; padding:6px 14px; cursor:pointer; font:inherit; }
+  .subnav button.on { color:var(--ac); border-color:var(--gold); font-weight:600; }
+  .msg-it { border:1px solid var(--bd); border-radius:var(--rad); padding:10px 12px; margin:0 0 8px; }
+  .msg-it h4 { margin:0 0 4px; }
   /* v0.8.6 — modo celular */
   #nav-mais, #mais { display:none; }
   @media (max-width:700px) {
@@ -208,6 +219,7 @@
     nav button .badge { margin-left:2px; }
     #mais { position:fixed; left:0; right:0; bottom:calc(56px + env(safe-area-inset-bottom)); z-index:59; background:var(--card); border-top:1px solid var(--bd); box-shadow:0 -6px 18px rgba(10,15,35,.25); padding:6px 8px; max-height:60vh; overflow:auto; }
     #mais:not(.hide) { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+    #mais .app-link { display:block; text-decoration:none; border:1px solid var(--bd); border-radius:var(--rb); padding:12px; min-height:24px; color:var(--tx); font-size:14px; }
     #mais button { text-align:left; background:transparent; color:var(--tx); border:1px solid var(--bd); border-radius:var(--rb); padding:12px; min-height:48px; font:inherit; font-size:calc(14px * var(--e)); }
     #mais button.on { border-color:var(--gold); color:var(--ac); font-weight:600; }
     body:not(.adm) #mais .so-adm { display:none !important; }
@@ -220,6 +232,7 @@
     /* janelas em tela cheia */
     dialog { width:100vw !important; max-width:100vw !important; height:100dvh; max-height:100dvh !important; margin:0; border-radius:0; border:0; padding:14px 12px; }
     /* tabelas das listas principais viram cartões */
+    #b-adm { display:none !important; } .subnav { padding:8px 12px 0; flex-wrap:nowrap; overflow-x:auto; }
     #t-painel table, #t-publicacoes table, #t-oab table, #t-equipe table { display:block; }
     #t-painel thead, #t-publicacoes thead, #t-oab thead, #t-equipe thead { display:none; }
     #t-painel tbody, #t-publicacoes tbody, #t-oab tbody, #t-equipe tbody { display:block; }
@@ -405,26 +418,34 @@
   <div class="acoes" style="margin-top:10px"><button class="b" type="button" id="dz-calc">Calcular</button><button class="b sec" type="button" id="dz-ag" disabled>Agendar este prazo</button><button class="b sec" type="button" id="dz-x">Fechar</button></div>
   <div id="dz-res" class="hide" style="margin-top:12px"></div>
 </form></dialog>
+<dialog id="d-msg"><form method="dialog">
+  <h3 style="margin-top:0">Mensagens</h3>
+  <div id="msg-corpo"></div>
+  <div class="acoes" style="margin-top:12px"><button class="b sec" type="button" id="msg-x" autofocus>Fechar</button></div>
+</form></dialog>
 <header><div class="marca"><img class="lg" alt="ASA — Alvarez de Sá Advocacia"><span class="sep"></span><h1>Monitor de Processos <span class="mut" id="ver"></span></h1></div>
-  <div class="usr hide" id="usr"><span class="tamb" role="group" aria-label="Tamanho do texto"><button id="b-menos" type="button" title="Diminuir o texto" aria-label="Diminuir o texto">A−</button><button id="b-mais" type="button" title="Aumentar o texto" aria-label="Aumentar o texto">A+</button></span><span class="av" id="usr-av"></span><span id="usr-nome"></span><button id="b-conta">Alterar senha</button><button id="b-sair">Sair</button></div></header>
+  <div class="usr hide" id="usr"><span class="tamb" role="group" aria-label="Tamanho do texto"><button id="b-menos" type="button" title="Diminuir o texto" aria-label="Diminuir o texto">A−</button><button id="b-mais" type="button" title="Aumentar o texto" aria-label="Aumentar o texto">A+</button></span><button id="b-msg" type="button" class="msgb" title="Mensagens" aria-label="Mensagens"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span class="badge hide" id="msg-n"></span></button><button id="b-adm" type="button" class="so-adm" aria-haspopup="true">Administração ▾</button><button id="b-user" type="button" class="userb" aria-haspopup="true" title="Menu do usuário"><span class="av" id="usr-av"></span><span id="usr-nome"></span> ▾</button><span class="hide"><button id="b-conta" type="button">Alterar senha</button><button id="b-sair" type="button">Sair</button></span></div></header>
+<div id="pop" class="pop hide" role="menu"></div>
 <div class="aviso"><b>Atenção:</b> movimentações vêm do DataJud (metadados, com defasagem) e publicações do DJEN (Comunica PJe).
 Esta ferramenta é apenas apoio: <b>não substitui a conferência no tribunal, as intimações oficiais nem o controle de prazos.</b></div>
 <nav id="nav">
   <button data-t="inicio" class="on pri">Início</button>
-  <button data-t="gestao" class="so-adm pri">Gestão</button>
-  <button data-t="painel">Processos</button>
-  <button data-t="historico">Histórico</button>
+  <button data-t="gestao" class="so-adm sub">Gestão</button>
+  <button data-t="painel" class="pri">Processos</button>
+  <button data-t="historico" class="sub">Histórico</button>
   <button data-t="calendario" class="pri">Calendário <span class="badge hide" id="nav-cal"></span></button>
   <button data-t="penhora">Risco de penhora <span class="badge hide" id="nav-pen"></span></button>
   <button data-t="publicacoes" class="pri">Publicações <span class="badge hide" id="nav-pub"></span></button>
-  <button data-t="oab">Filtros <span class="badge hide" id="nav-oab"></span></button>
-  <button data-t="adicionar">Adicionar</button>
-  <button data-t="equipe" class="so-adm">Equipe</button>
-  <button data-t="config" class="so-adm">Configurações</button>
-  <button data-t="aparencia">Aparência</button>
-  <button data-t="sobre">Sobre</button>
+  <button data-t="oab" class="sub">Filtros <span class="badge hide" id="nav-oab"></span></button>
+  <button data-t="adicionar" class="sub">Adicionar</button>
+  <button data-t="equipe" class="so-adm sub">Equipe</button>
+  <button data-t="config" class="so-adm sub">Configurações</button>
+  <button data-t="aparencia" class="sub">Aparência</button>
+  <button data-t="sobre" class="sub">Sobre</button>
+  <button type="button" id="b-apps" aria-haspopup="true">Apps ▾</button>
   <button type="button" id="nav-mais" aria-haspopup="true" aria-expanded="false">Mais ⋯</button>
 </nav>
+<div id="subnav" class="subnav hide" role="tablist"></div>
 <div id="mais" class="hide" role="menu" aria-label="Mais telas"></div>
 <main>
 <section id="t-inicio">
@@ -1476,6 +1497,119 @@ function desenharPenhoraInicio(p) {
 }
 
 $("#cal-ftoggle").onclick = () => { const a = $("#cal-filtros").classList.toggle("aberto"); $("#cal-ftoggle").setAttribute("aria-expanded", a); $("#cal-ftoggle").textContent = a ? "Filtros ▴" : "Filtros ▾"; };
+// v0.8.6.2 — menu reduzido: grupos de abas, menus do usuário/administração/apps e envelope de mensagens
+let APPS = [];
+const PAI = { gestao: "inicio", historico: "painel", adicionar: "painel", oab: "publicacoes" };
+const GRUPOS = {
+  inicio: [["inicio", "Meu painel"], ["gestao", "Gestão da equipe", true]],
+  painel: [["painel", "Lista de processos"], ["historico", "Histórico"], ["adicionar", "Adicionar processo"]],
+  publicacoes: [["publicacoes", "Publicações"], ["oab", "Filtros de OAB"]],
+};
+let TAB_ATUAL = "inicio";
+function irPara(t) { const b = document.querySelector(`#nav button[data-t="${t}"]`); if (b) b.click(); }
+function desenharSubnav(t) {
+  if (t) TAB_ATUAL = t;
+  const pai = PAI[TAB_ATUAL] || TAB_ATUAL, g = GRUPOS[pai], sn = $("#subnav");
+  if (!g) { sn.classList.add("hide"); sn.innerHTML = ""; return; }
+  sn.innerHTML = ""; sn.classList.remove("hide");
+  g.forEach(([id, rot, soAdm]) => {
+    if (soAdm && !(EU && EU.perfil === "admin")) return;
+    const e = document.createElement("button"); e.type = "button"; e.setAttribute("role", "tab");
+    e.className = id === TAB_ATUAL ? "on" : ""; e.setAttribute("aria-selected", id === TAB_ATUAL);
+    e.textContent = rot;
+    if (id === "oab") { const n = $("#nav-oab"); if (n && !n.classList.contains("hide") && n.textContent) { const sp = document.createElement("span"); sp.className = "badge"; sp.textContent = n.textContent; e.append(" ", sp); } }
+    e.onclick = () => irPara(id); sn.appendChild(e);
+  });
+}
+function fecharPop() { $("#pop").classList.add("hide"); }
+function abrirPop(ancora, itens) {
+  const p = $("#pop");
+  if (!p.classList.contains("hide") && p._anc === ancora) return fecharPop();
+  p.innerHTML = ""; p._anc = ancora;
+  itens.forEach(it => {
+    const e = document.createElement(it.url ? "a" : "button");
+    e.textContent = it.rot; e.setAttribute("role", "menuitem");
+    if (it.url) { e.href = it.url; e.target = "_blank"; e.rel = "noopener noreferrer"; e.onclick = fecharPop; }
+    else { e.type = "button"; e.onclick = () => { fecharPop(); it.fn(); }; }
+    p.appendChild(e);
+  });
+  p.classList.remove("hide");
+  const r = ancora.getBoundingClientRect();
+  p.style.top = (r.bottom + 4) + "px";
+  p.style.left = Math.max(8, Math.min(r.left, window.innerWidth - p.offsetWidth - 8)) + "px";
+}
+document.addEventListener("click", e => { if (!e.target.closest("#pop, #b-adm, #b-user, #b-apps")) fecharPop(); });
+$("#b-user").onclick = () => abrirPop($("#b-user"), [
+  { rot: "Aparência", fn: () => irPara("aparencia") }, { rot: "Sobre o programa", fn: () => irPara("sobre") },
+  { rot: "Alterar senha", fn: () => $("#b-conta").click() }, { rot: "Sair", fn: () => $("#b-sair").click() }]);
+$("#b-adm").onclick = () => abrirPop($("#b-adm"), [{ rot: "Equipe", fn: () => irPara("equipe") }, { rot: "Configurações", fn: () => irPara("config") }]);
+$("#b-apps").onclick = () => abrirPop($("#b-apps"), APPS.length ? APPS.map(a => ({ rot: a.nome + " ↗", url: a.url })) : [{ rot: "Nenhum app configurado", fn: () => {} }]);
+
+// envelope: pedidos de exclusão (admin), resultado dos pedidos do usuário e andamentos novos
+let MSG = { pedidos: [], meus: [], pendentes: 0, resultados: 0 };
+function novidadesLista() { return LISTA.filter(p => p.ativo && (p.novos > 0 || p.pub_novas > 0 || p.rel_novos > 0 || p.rel_pub_novas > 0)); }
+async function atualizarEnvelope() {
+  try { MSG = await api("/api/mensagens"); } catch (e) { return; }
+  const n = (EU && EU.perfil === "admin" ? MSG.pendentes : 0) + MSG.resultados + novidadesLista().length;
+  const b = $("#msg-n"); b.textContent = n > 99 ? "99+" : n; b.classList.toggle("hide", !n);
+  $("#b-msg").title = n ? `Mensagens (${n} nova(s))` : "Mensagens";
+  if (!$("#d-msg").open) return;
+  desenharMensagens();
+}
+function desenharMensagens() {
+  const adm = EU && EU.perfil === "admin", h = [];
+  if (adm) {
+    h.push(`<h4>Pedidos de exclusão de processo (${MSG.pedidos.length})</h4>`);
+    h.push(MSG.pedidos.map(x => `<div class="msg-it"><b>${esc(x.numero)}</b> ${x.apelido ? "— " + esc(x.apelido) : ""}${x.cliente ? " · " + esc(x.cliente) : ""}
+      <div class="mut">Pedido de <b>${esc(x.solicitante)}</b> em ${fmtUtc(x.criado_em)}${x.status === "aguardando" ? ' · <b>aguardando decisão</b>' + (x.obs ? " (" + esc(x.obs) + ")" : "") : ""}${x.motivo ? "<br>Motivo: " + esc(x.motivo) : ""}</div>
+      <div class="acoes" style="margin-top:6px"><button class="b sm dg" type="button" data-pd="${x.id}" data-ac="confirmar">Confirmar exclusão</button>
+      <button class="b sm sec" type="button" data-pd="${x.id}" data-ac="recusar">Recusar</button>
+      <button class="b sm sec" type="button" data-pd="${x.id}" data-ac="aguardar">Aguardar</button>
+      <button class="b sm sec" type="button" data-pd-h="${x.processo_id}">Ver processo</button></div></div>`).join("") || '<p class="mut">Nenhum pedido pendente.</p>');
+  }
+  const meus = MSG.meus;
+  if (meus.length) {
+    h.push(`<h4>Seus pedidos de exclusão</h4>`);
+    h.push(meus.map(x => {
+      const st = x.status === "confirmado" ? `Processo excluído por ${esc(x.decidido_por)} em ${fmtUtc(x.decidido_em)}.`
+        : x.status === "recusado" ? `Pedido recusado por ${esc(x.decidido_por)} em ${fmtUtc(x.decidido_em)}${x.obs ? ": " + esc(x.obs) : ""}.`
+        : x.status === "aguardando" ? "O administrador está verificando; aguarde." : "Aguardando o administrador.";
+      return `<div class="msg-it"><b>${esc(x.numero)}</b> ${x.apelido ? "— " + esc(x.apelido) : ""}<div class="mut">${st}</div></div>`;
+    }).join("") + (meus.some(x => x.status === "confirmado" || x.status === "recusado") ? '<div class="acoes"><button class="b sm sec" type="button" id="msg-ciente">Ok, ciente</button></div>' : ""));
+  }
+  const nov = novidadesLista();
+  h.push(`<h4 style="margin-top:14px">Novos andamentos e publicações (${nov.length} processo(s))</h4>`);
+  h.push(nov.slice(0, 60).map(p => `<div class="msg-it"><b>${esc(p.numero)}</b> ${p.apelido ? "— " + esc(p.apelido) : ""}${p.cliente ? " · " + esc(p.cliente) : ""}
+      <div class="mut">${p.novos ? p.novos + " andamento(s) novo(s)" : ""}${p.novos && p.pub_novas ? " · " : ""}${p.pub_novas ? p.pub_novas + " publicação(ões) nova(s)" : ""}${p.rel_novos || p.rel_pub_novas ? " · novidade em apenso/recurso" : ""}${p.monitorar ? "" : " · não monitorado diariamente"}</div>
+      <div class="acoes" style="margin-top:6px"><button class="b sm sec" type="button" data-pd-h="${p.id}">Abrir histórico</button></div></div>`).join("")
+    + (nov.length > 60 ? `<p class="mut">Mostrando 60 de ${nov.length}. Veja os demais em Processos, filtro "Só com novidades".</p>` : "") || '<p class="mut">Nada novo.</p>');
+  $("#msg-corpo").innerHTML = h.join("");
+}
+async function abrirMensagens() { await atualizarEnvelope(); desenharMensagens(); if (!$("#d-msg").open) $("#d-msg").showModal(); }
+$("#b-msg").onclick = abrirMensagens;
+$("#msg-x").onclick = () => $("#d-msg").close();
+$("#msg-corpo").onclick = async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  try {
+    if (b.dataset.pdH) { $("#d-msg").close(); abrirHistorico(Number(b.dataset.pdH)); return; }
+    if (b.id === "msg-ciente") { await api("/api/pedidos-exclusao/ciencia", "POST", {}); await atualizarEnvelope(); return; }
+    if (b.dataset.pd) {
+      const ac = b.dataset.ac; let obs = "";
+      if (ac === "confirmar" && !await confirmar("Excluir DEFINITIVAMENTE este processo e tudo o que está ligado a ele (andamentos, publicações, anotações e eventos da agenda)? Não há como desfazer.", { titulo: "Confirmar exclusão", ok: "Excluir", perigo: true })) return;
+      if (ac !== "confirmar") { const o = await perguntar(ac === "recusar" ? "Observação para quem pediu (opcional):" : "Anote o que precisa verificar (opcional):", "", { titulo: ac === "recusar" ? "Recusar pedido" : "Aguardar", ok: "OK" }); if (o === null) return; obs = o; }
+      await api(`/api/pedidos-exclusao/${b.dataset.pd}/decidir`, "POST", { acao: ac, obs });
+      aviso(ac === "confirmar" ? "Processo excluído." : ac === "recusar" ? "Pedido recusado." : "Pedido mantido em espera.");
+      await carregarLista(); await atualizarEnvelope();
+    }
+  } catch (er) { aviso(er.message); }
+};
+async function avisoDeEntrada() {
+  await atualizarEnvelope();
+  if (EU.perfil === "admin" && MSG.pendentes > 0) {
+    if (await confirmar(`Há ${MSG.pendentes} pedido(s) de exclusão de processo aguardando a sua decisão.`, { titulo: "Pedidos de exclusão", ok: "Ver mensagens" })) abrirMensagens();
+  } else if (MSG.resultados > 0) aviso("Você tem resposta de pedido de exclusão no envelope de mensagens.");
+}
+
 // v0.8.6 — menu "Mais" do modo celular
 function fecharMais() { $("#mais").classList.add("hide"); $("#nav-mais").setAttribute("aria-expanded", "false"); }
 $("#nav-mais").onclick = () => {
@@ -1487,14 +1621,18 @@ $("#nav-mais").onclick = () => {
     c.querySelectorAll("[id]").forEach(x => x.removeAttribute("id"));
     c.onclick = () => o.click(); m.appendChild(c);
   });
+  APPS.forEach(a => { const l = document.createElement("a"); l.href = a.url; l.target = "_blank"; l.rel = "noopener noreferrer"; l.textContent = a.nome + " ↗"; l.className = "app-link"; m.appendChild(l); });
   m.classList.remove("hide"); $("#nav-mais").setAttribute("aria-expanded", "true");
 };
 document.addEventListener("click", e => { if (!e.target.closest("#mais, #nav-mais")) fecharMais(); });
 
 // abas
 document.querySelectorAll("#nav button[data-t]").forEach(b => b.onclick = () => {
-  document.querySelectorAll("#nav button[data-t]").forEach(x => x.classList.toggle("on", x === b));
-  $("#nav-mais").classList.toggle("mais-on", !b.classList.contains("pri")); fecharMais(); window.scrollTo(0, 0);
+  const pai = PAI[b.dataset.t] || b.dataset.t;
+  document.querySelectorAll("#nav button[data-t]").forEach(x => x.classList.toggle("on", x.dataset.t === pai));
+  document.querySelectorAll("#nav button[data-t]").forEach(x => x.classList.toggle("atual", x === b));
+  $("#nav-mais").classList.toggle("mais-on", !document.querySelector(`#nav button[data-t="${pai}"]`).classList.contains("pri")); fecharMais(); fecharPop(); window.scrollTo(0, 0);
+  desenharSubnav(b.dataset.t);
   document.querySelectorAll("main > section").forEach(s => s.classList.toggle("hide", s.id !== "t-" + b.dataset.t));
   if (b.dataset.t === "inicio") carregarDashboard();
   if (b.dataset.t === "gestao") carregarGestao();
@@ -1765,7 +1903,9 @@ function renderLista() {
   $("#lista").innerHTML = lista.map(p => {
     const nm = p.ativo && !p.monitorar && p.status === "pendente";
     const [cls, txt] = nm ? ["mut", "Não monitorado diariamente"] : (SIT[p.status] || ["mut", p.status]);
-    const mon = p.ativo && p.monitorar ? `<span class="tag" style="border-color:var(--ok);color:var(--ok)">monitorado${p.motivo ? ": " + MOT[p.motivo] : ""}${p.monitorar_origem === "auto" ? " (automático)" : ""}</span> ` : "";
+    const solo = p.ativo && !p.monitorar ? `<span class="tag" title="Fica no cadastro; não é consultado todo dia (recebe publicações pelo filtro de OAB)">só cadastro</span> ` : "";
+    const excl = p.excl_status ? `<span class="tag" style="border-color:var(--warn);color:var(--warn)" title="O administrador ainda vai decidir">exclusão solicitada</span> ` : "";
+    const mon = excl + solo + (p.ativo && p.monitorar ? `<span class="tag" style="border-color:var(--ok);color:var(--ok)">monitorado${p.motivo ? ": " + MOT[p.motivo] : ""}${p.monitorar_origem === "auto" ? " (automático)" : ""}</span> ` : "");
     const oab = p.oab_status === "com" ? `<br><span class="mut">OAB aparece nas publicações${p.oab_data ? " (última em " + fmt(p.oab_data) + ")" : ""}</span>`
               : p.oab_status === "sem" ? `<br><span class="warn" style="font-size:calc(13px * var(--e))">OAB não consta nas publicações deste processo</span>` : "";
     const avisoHtml = p.aviso ? `<div class="warn" style="font-size:calc(13px * var(--e));margin-top:4px">⚠ ${esc(p.aviso)} <button class="b sm sec" data-disp="${p.id}">Dispensar</button></div>` : "";
@@ -1781,7 +1921,7 @@ function renderLista() {
         <button class="b sm sec" data-ver="${p.id}">Movimentos</button>
         <button class="b sm sec" data-edit="${p.id}">Editar</button>${p.ativo ? `<button class="b sm sec" data-hist="${p.id}">Histórico</button><button class="b sm sec" data-ag="${p.id}">Agendar</button><button class="b sm sec" data-resp="${p.id}">Responsável</button><button class="b sm sec" data-upd="${p.id}">Atualizar</button><button class="b sm sec" data-mon="${p.id}" data-m="${p.monitorar ? 0 : 1}">${p.monitorar ? "Parar de monitorar" : "Monitorar"}</button><button class="b sm sec" data-arq="${p.id}" data-a="0">Arquivar</button>${seletorPenhora(p.id, p.posicao)}`
                   : `<button class="b sm sec" data-arq="${p.id}" data-a="1">Reativar</button>`}
-        <button class="b sm dg" data-del="${p.id}">Remover</button></div></td></tr>`;
+        <button class="b sm dg" data-del="${p.id}" ${p.excl_status ? 'disabled title="Já há um pedido de exclusão aguardando o administrador"' : ""}>${EU && EU.perfil === "admin" ? "Remover" : "Pedir exclusão"}</button></div></td></tr>`;
   }).join("");
 }
 let _tb; $("#f-busca").oninput = () => { clearTimeout(_tb); _tb = setTimeout(() => { LIMITE = 150; renderLista(); }, 200); };
@@ -1865,7 +2005,17 @@ $("#lista").onclick = async (e) => {
     if (b.dataset.resp) await pedirResponsavel([Number(b.dataset.resp)]);
     if (b.dataset.upd) { await api(`/api/processos/${b.dataset.upd}/consultar`, "POST", {}); aviso("Processo colocado na fila de consulta."); status(); }
     if (b.dataset.arq) { await api("/api/processos/ativo", "POST", { ids: [Number(b.dataset.arq)], ativo: b.dataset.a === "1" }); carregarLista(); }
-    if (b.dataset.del && await confirmar("Remover este processo e TUDO o que está ligado a ele: andamentos, publicações, anotações internas e eventos da agenda (prazos, audiências). Esta ação não pode ser desfeita. Para apenas tirá-lo da lista, use Arquivar.", { titulo: "Remover processo", ok: "Remover", perigo: true })) { await api(`/api/processos/${b.dataset.del}`, "DELETE"); carregarLista(); }
+    if (b.dataset.del) {
+      const adm = EU && EU.perfil === "admin";
+      if (adm) {
+        const t = await perguntar("Isto apaga DEFINITIVAMENTE o processo e tudo o que está ligado a ele: andamentos, publicações, anotações internas e eventos da agenda (prazos, audiências). Não há como desfazer. Para apenas tirá-lo da lista, use Arquivar (dá para reativar).\n\nDigite EXCLUIR para confirmar.", "", { titulo: "Excluir processo", ok: "Excluir" });
+        if (t === null) return;
+        if (String(t).trim().toUpperCase() !== "EXCLUIR") { aviso("Exclusão cancelada: a palavra não foi digitada."); return; }
+        await api(`/api/processos/${b.dataset.del}`, "DELETE"); carregarLista(); atualizarEnvelope();
+      } else if (await confirmar("Pedir ao administrador a exclusão deste processo? Ele continua normal até o administrador decidir. Se só quer tirá-lo da lista, use Arquivar.", { titulo: "Pedir exclusão", ok: "Enviar pedido" })) {
+        await api(`/api/processos/${b.dataset.del}`, "DELETE", {}); aviso("Pedido enviado ao administrador."); carregarLista(); atualizarEnvelope();
+      }
+    }
   } catch (err) { aviso(err.message); }
 };
 async function verMovimentos(id) {
@@ -2459,7 +2609,7 @@ $("#b-aud").onclick = () => carregarAuditoria().catch(e => aviso(e.message));
   try { sess = await (await fetch("/api/sessao")).json(); } catch (e) { return; }
   if (sess.versao) $("#ver").textContent = "v" + sess.versao;
   if (!sess.usuario) { mostrarLogin(sess.precisa_setup); return; }
-  EU = sess.usuario;
+  EU = sess.usuario; APPS = sess.apps || [];
   if (EU.aparencia && EU.aparencia.estilo) { APAR = { ...EU.aparencia }; aplicarAparencia(); }
   else { try { await api("/api/aparencia", "POST", APAR); } catch (e) {} }  // primeira vez: guarda no usuário o que este navegador já usa
   document.body.classList.toggle("adm", EU.perfil === "admin");
@@ -2467,8 +2617,8 @@ $("#b-aud").onclick = () => carregarAuditoria().catch(e => aviso(e.message));
   $("#usr-nome").textContent = EU.nome + (EU.perfil === "admin" ? " (administrador)" : "");
   $("#usr").classList.remove("hide");
   if (EU.trocar_senha) { abrirSenha(true); return; }
-  await carregarLista(); await status(); carregarDashboard();
-  setInterval(status, 4000); setInterval(carregarLista, 30000);
+  await carregarLista(); await status(); carregarDashboard(); desenharSubnav("inicio"); avisoDeEntrada();
+  setInterval(status, 4000); setInterval(async () => { await carregarLista(); atualizarEnvelope(); }, 30000);
   setInterval(() => { if (!$("#t-inicio").classList.contains("hide") && !document.hidden) carregarDashboard(); }, 30000);
 })();
 </script>

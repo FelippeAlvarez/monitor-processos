@@ -10,6 +10,7 @@ Registro mantido para retomar o projeto sem perder o contexto. Última atualiza�
 ## Entregue
 - v0.8.3 — marcação de penhora facilitada. v0.8.3.1 — CNJ instável não vira erro em massa; reincidentes no fim da fila; log baixável.
 - v0.8.4 — processos relacionados (apenso, recurso, correlato): vínculo sempre criado por pessoa; alerta ao principal (apenso/recurso, subindo a cadeia); correlato só guarda relação e link; auditoria com data e hora; vínculo sobrevive a arquivamento/remoção.
+- v0.8.6.2 — menu reduzido (6 botões + Leads quando existir), Apps, envelope de mensagens, pedido de exclusão com decisão do administrador, etiqueta "só cadastro".
 - v0.8.6.1 — tamanho do texto (A−/A+, 85–150%) e ajuste de clareza da aba Risco de penhora (contador "acompanhar").
 - v0.8.6 — modo celular (barra inferior, cartões, tela cheia); testado só em tela simulada.
 - v0.8.5 — sugestões de vínculo a partir dos textos guardados (aceitar/editar/recusar) e relatório de diagnóstico .txt.
@@ -39,3 +40,10 @@ Registro mantido para retomar o projeto sem perder o contexto. Última atualiza�
 - O ambiente de desenvolvimento não alcança DataJud/DJEN: tudo é testado com dados fictícios; validação real é no PC do usuário.
 - Tarefa agendada, rede privada e reinício só se validam no computador do usuário.
 - O app é de apoio: não substitui a conferência no tribunal nem o controle de prazos.
+
+
+## Decisões de 16/12/2026 (Leads e outras)
+- Leads (a fazer, DEPOIS da v0.8.7: servidor e backup): todos da equipe veem todos os leads por regra, mas cada lead terá um botão "restringir" (só o responsável e o administrador). Entra como 7º botão do menu.
+- Exclusão de processo: administrador exclui após digitar EXCLUIR; demais pedem e o administrador confirma, recusa ou aguarda.
+- Envelope de mensagens reúne pedidos de exclusão e novos andamentos/publicações.
+- Pendências: tela para editar os endereços dos Apps; lixeira com recuperação por 30 dias (adiada); backup diário (v0.8.7); cadastro de clientes (para Leads e futuros dados do cliente).
