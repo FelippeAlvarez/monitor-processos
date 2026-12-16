@@ -7,7 +7,7 @@ Este arquivo existe para que qualquer sessão nova (ou pessoa) retome o trabalho
 - Titular (copyright): Felippe Alvarez de Sá. Licença: proprietária (arquivo LICENSE).
 - Onde roda: hoje no PC do titular (`iniciar.bat`, celular na mesma rede: `iniciar-celular.bat`, porta 8765). Plano: computador Windows do escritório, sempre ligado, como servidor único.
 - Repositório: github.com/FelippeAlvarez/monitor-processos (público — por isso nada de dados de clientes aqui).
-- **Versão atual: 0.8.7** (arquivo `sobre.json`, campo `versao`; também README e MANUAL).
+- **Versão atual: 0.8.7.1** (arquivo `sobre.json`, campo `versao`; também README e MANUAL).
 
 ## 2. Como retomar
 1. Ler este arquivo, depois `ROTEIRO.md` (decisões e pendências detalhadas) e a seção final do `MANUAL.md`.
@@ -51,11 +51,13 @@ Este arquivo existe para que qualquer sessão nova (ou pessoa) retome o trabalho
 | 30/11/2026 | 0.8.4–0.8.5 | Processos relacionados; sugestões de vínculo e relatório de diagnóstico |
 | 01/12/2026 | 0.8.6 | Modo celular; DJEN e filtros diários por padrão |
 | 09/12/2026 | 0.8.6.1 | Tamanho do texto (A−/A+) e contador "acompanhar" no risco de penhora |
+| 16/12/2026 | 0.8.7.1 | Tela do evento mostra nosso cliente e parte contrária do processo; botão "← Voltar" (e voltar do navegador/Android) restaura a tela, o processo e a rolagem; "Servidor e backup" virou item do menu Administração. Testado só em navegador simulado (Chromium), não em celular real |
 | 16/12/2026 | 0.8.7 | Modo servidor: iniciar-servidor.bat com reinício, tarefa agendada ao entrar no Windows, /saude e aviso por e-mail (backup atrasado, sem consultas, reinício sem aviso), endereços permitidos, arquivo de migração (exportar/restaurar), backup conferido, ícone/manifesto para instalar como app. Scripts .bat e tarefa agendada: não testados em Windows real |
 | 16/12/2026 | 0.8.6.3 | Feriados: cadastro com incluir/editar/excluir gravados na hora, abrangência nacional ou por tribunal, feriados móveis (Carnaval, Cinzas, Sexta Santa, Corpus Christi) a partir de uma data; prazo e risco usam o tribunal do número do processo; correção: o cadastro antigo não tinha botão visível para salvar |
 | 16/12/2026 | 0.8.6.2 | Menu reduzido (6 botões + subabas), botão Apps (3 apps do escritório), envelope de mensagens, pedido de exclusão com decisão do administrador, etiqueta "só cadastro"; testes: números de processo fictícios e datas relativas |
 
 ## 5. Decisões registradas
+- 16/12/2026 — Pedido do titular: a tela do evento "precisa mostrar as partes do processo" (decidiu: sem advogados); "não temos como simplesmente voltar para tela anterior" (decidiu: sim, botão Voltar + voltar do navegador/Android); backup "não achei" (decidiu: item próprio "Servidor e backup" no menu Administração).
 - 16/12/2026 — Feriados: "Posso incluir carnaval e outros feriados manualmente… não tem botão para salvar… também precisamos da opção de editar e excluir"; "a inclusão de feriado ser nacional ou atingir um ou mais tribunais, mas não todos"; campo para Carnaval/Páscoa/Corpus Christi em que uma data calcula as outras; "Só há prazos quando o expediente é completo. Quarta de Cinzas entra sempre como feriado para contagem de prazos".
 - 01/12/2026 — DJEN diário (pedido do titular: "Djen pode ser diária").
 - 09/12/2026 — Botões "A−" e "A+" no cabeçalho; Ctrl+roda já funciona e fica.

@@ -10,6 +10,7 @@ Registro mantido para retomar o projeto sem perder o contexto. Última atualiza�
 ## Entregue
 - v0.8.3 — marcação de penhora facilitada. v0.8.3.1 — CNJ instável não vira erro em massa; reincidentes no fim da fila; log baixável.
 - v0.8.4 — processos relacionados (apenso, recurso, correlato): vínculo sempre criado por pessoa; alerta ao principal (apenso/recurso, subindo a cadeia); correlato só guarda relação e link; auditoria com data e hora; vínculo sobrevive a arquivamento/remoção.
+- v0.8.7.1 — partes no evento, botão Voltar (+ navegador/Android), aba Servidor e backup.
 - v0.8.7 — servidor: iniciar-servidor.bat com reinício, tarefa agendada ao entrar no Windows, /saude + e-mail (backup atrasado, sem consultas, reinício sem aviso), endereços permitidos, migração (exportar/restaurar), conferência do backup, PWA. NÃO testado no Windows real.
 - v0.8.6.3 — feriados cadastráveis (salvar/editar/excluir), por tribunal, móveis a partir da Páscoa/Carnaval/Corpus; o cálculo de prazo usa o tribunal do número do processo.
 - v0.8.6.2 — menu reduzido (6 botões + Leads quando existir), Apps, envelope de mensagens, pedido de exclusão com decisão do administrador, etiqueta "só cadastro".

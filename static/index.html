@@ -203,6 +203,8 @@
   .pop { position:fixed; z-index:80; background:var(--card); color:var(--tx); border:1px solid var(--bd); border-radius:var(--rad); box-shadow:0 8px 24px rgba(10,15,35,.25); min-width:210px; padding:4px; }
   .pop button, .pop a { display:block; width:100%; box-sizing:border-box; text-align:left; padding:10px 14px; background:none; border:0; border-radius:6px; color:inherit; font:inherit; cursor:pointer; text-decoration:none; }
   .pop button:hover, .pop a:hover { background:var(--bg); }
+  .voltarbar { padding:8px 20px 0; } .partes-ev { margin-top:8px; padding:8px 10px; border:1px solid var(--bd); border-radius:8px; font-size:calc(13px * var(--e)); }
+  .partes-ev .lc { color:var(--mut); display:inline-block; min-width:calc(110px * var(--e)); font-weight:600; }
   .subnav { display:flex; gap:6px; padding:10px 20px 0; flex-wrap:wrap; }
   .subnav button { background:transparent; color:var(--mut); border:1px solid var(--bd); border-radius:999px; padding:6px 14px; cursor:pointer; font:inherit; }
   .subnav button.on { color:var(--ac); border-color:var(--gold); font-weight:600; }
@@ -235,7 +237,7 @@
     /* janelas em tela cheia */
     dialog { width:100vw !important; max-width:100vw !important; height:100dvh; max-height:100dvh !important; margin:0; border-radius:0; border:0; padding:14px 12px; }
     /* tabelas das listas principais viram cartões */
-    #b-adm { display:none !important; } .subnav { padding:8px 12px 0; flex-wrap:nowrap; overflow-x:auto; }
+    #b-adm { display:none !important; } .subnav { padding:8px 12px 0; flex-wrap:nowrap; overflow-x:auto; } .voltarbar { padding:8px 12px 0; }
     #t-painel table, #t-publicacoes table, #t-oab table, #t-equipe table { display:block; }
     #t-painel thead, #t-publicacoes thead, #t-oab thead, #t-equipe thead { display:none; }
     #t-painel tbody, #t-publicacoes tbody, #t-oab tbody, #t-equipe tbody { display:block; }
@@ -381,6 +383,7 @@
     <div><label for="ev-proc">Processo (opcional)</label><input id="ev-proc" list="dl-proc" style="width:100%" placeholder="número, apelido ou cliente" autocomplete="off"></div>
     <div><label for="ev-resp">Responsável</label><select id="ev-resp" style="width:100%"><option value="">(sem responsável)</option></select></div>
   </div>
+  <div id="ev-partes" class="partes-ev hide" aria-live="polite"></div>
   <label for="ev-local" style="margin-top:8px">Local ou link (opcional)</label><input id="ev-local" maxlength="200" style="width:100%">
   <label for="ev-desc" style="margin-top:8px">Teor / descrição (explicação da tarefa)</label><textarea id="ev-desc" rows="4" style="width:100%" maxlength="4000"></textarea>
   <div id="ev-calc" class="card hide" style="margin-top:10px;padding:8px 10px"></div>
@@ -442,6 +445,7 @@ Esta ferramenta é apenas apoio: <b>não substitui a conferência no tribunal, a
   <button data-t="oab" class="sub">Filtros <span class="badge hide" id="nav-oab"></span></button>
   <button data-t="adicionar" class="sub">Adicionar</button>
   <button data-t="equipe" class="so-adm sub">Equipe</button>
+  <button data-t="servidor" class="so-adm sub">Servidor e backup</button>
   <button data-t="config" class="so-adm sub">Configurações</button>
   <button data-t="aparencia" class="sub">Aparência</button>
   <button data-t="sobre" class="sub">Sobre</button>
@@ -449,6 +453,7 @@ Esta ferramenta é apenas apoio: <b>não substitui a conferência no tribunal, a
   <button type="button" id="nav-mais" aria-haspopup="true" aria-expanded="false">Mais ⋯</button>
 </nav>
 <div id="subnav" class="subnav hide" role="tablist"></div>
+<div id="voltarbar" class="voltarbar hide"><button type="button" id="b-voltar" class="b sm sec" title="Volta à tela em que você estava (também funciona com o botão voltar do navegador ou do celular)">← Voltar para <span id="voltar-rot"></span></button></div>
 <div id="mais" class="hide" role="menu" aria-label="Mais telas"></div>
 <main>
 <section id="t-inicio">
@@ -749,6 +754,16 @@ Esta ferramenta é apenas apoio: <b>não substitui a conferência no tribunal, a
     <p class="mut">A pessoa será obrigada a trocar a senha no primeiro acesso. Combine a senha provisória por um canal seguro.</p>
     <button class="b" id="b-user-add">Criar usuário</button>
   </div>
+  <div class="card">
+    <b>Registro de atividades</b>
+    <p class="mut">Logins, alterações de usuários e configurações, processos e filtros incluídos ou removidos, backups.</p>
+    <div class="acoes"><button class="b sec sm" id="b-aud">Atualizar</button></div>
+    <div style="overflow-x:auto"><table><thead><tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Detalhe</th><th>IP</th></tr></thead><tbody id="aud-lista"></tbody></table></div>
+  </div>
+</section>
+
+<section id="t-servidor" class="hide">
+  <h2>Servidor e backup</h2>
   <div class="card" id="srv-card">
     <b>Servidor e troca de computador</b>
     <div id="srv-info" class="mut">Carregando…</div>
@@ -772,14 +787,7 @@ Esta ferramenta é apenas apoio: <b>não substitui a conferência no tribunal, a
     <div class="acoes" style="margin-top:10px"><button class="b" id="b-bk-salvar">Salvar</button><button class="b sec" id="b-bk-agora">Fazer backup agora</button></div>
     <div id="bk-lista" class="mut" style="margin-top:10px"></div>
   </div>
-  <div class="card">
-    <b>Registro de atividades</b>
-    <p class="mut">Logins, alterações de usuários e configurações, processos e filtros incluídos ou removidos, backups.</p>
-    <div class="acoes"><button class="b sec sm" id="b-aud">Atualizar</button></div>
-    <div style="overflow-x:auto"><table><thead><tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Detalhe</th><th>IP</th></tr></thead><tbody id="aud-lista"></tbody></table></div>
-  </div>
 </section>
-
 <section id="t-config" class="hide">
   <div class="card">
     <label for="k-key">Chave da API pública do DataJud</label>
@@ -1237,6 +1245,30 @@ function desenharCalculo() {
 $("#ev-data").addEventListener("input", desenharCalculo);
 function lembMarcados() { return [...document.querySelectorAll("#ev-lemb input:checked")].map(x => Number(x.value)); }
 function tiposParaEscolha(atualId) { return CAL.tipos.filter(t => t.ativo || t.id === atualId); }
+
+// partes do processo na tela do evento (v0.8.7.1): leitura automática das publicações; pode estar incompleta
+let EV_SUJO = false;
+function desenharPartesEvento() {
+  const box = $("#ev-partes"), p = procPorRotulo($("#ev-proc").value);
+  if (!p) { box.classList.add("hide"); box.innerHTML = ""; return; }
+  const r = p.resumo_partes || {}, n = (l) => (l || []).map(esc).join("; ");
+  const cli = r.cliente && r.cliente.length ? n(r.cliente) : (p.cliente ? esc(p.cliente) : "");
+  let con = r.contraria && r.contraria.length ? n(r.contraria) : "";
+  let extra = "";
+  if (!con) {
+    const a = r.ativo || [], pa = r.passivo || [];
+    if (a.length || pa.length) extra = `<div><span class="lc">Sem lado definido</span> ${a.length ? "polo ativo: " + n(a) : ""}${a.length && pa.length ? " · " : ""}${pa.length ? "polo passivo: " + n(pa) : ""}</div>`;
+  }
+  box.innerHTML = `<div><span class="lc">Nosso cliente</span> ${cli || '<span class="mut">não identificado</span>'}</div>
+    <div><span class="lc">Parte contrária</span> ${con || '<span class="warn">não identificada (o DJEN só informa quem foi intimado)</span>'}</div>${extra}
+    <button type="button" class="b sm sec" id="ev-ver-hist" style="margin-top:4px">Ver histórico do processo</button>`;
+  box.classList.remove("hide");
+  $("#ev-ver-hist").onclick = async () => {
+    if (EV_SUJO && !await confirmar("Há alterações neste evento que ainda não foram salvas. Sair para o histórico do processo e perdê-las?", { titulo: "Alterações não salvas", ok: "Sair sem salvar" })) return;
+    dEv.close(); abrirHistorico(p.id);
+  };
+}
+dEv.addEventListener("input", () => { EV_SUJO = true; }); dEv.addEventListener("change", () => { EV_SUJO = true; });
 async function abrirEvento(id, pre = {}) {
   await prepararAgenda(); atualizarDatalist();
   let e = null;
@@ -1254,7 +1286,7 @@ async function abrirEvento(id, pre = {}) {
   $("#ev-resp").value = e ? (e.responsavel_id || "") : (pre.responsavel_id !== undefined ? (pre.responsavel_id || "") : (pr && pr.responsavel_id ? pr.responsavel_id : ""));
   const lem = e ? e.lembretes : (pre.lembretes || [1, 0]);
   document.querySelectorAll("#ev-lemb input").forEach(c => c.checked = lem.includes(Number(c.value)));
-  $("#ev-proc").dataset.tocado = ""; $("#ev-resp").dataset.tocado = e ? "1" : "";
+  $("#ev-proc").dataset.tocado = ""; $("#ev-resp").dataset.tocado = e ? "1" : ""; desenharPartesEvento(); EV_SUJO = false;
   const calc = e ? e.calculo : (pre.calculo || null); $("#ev-calculo").value = !e && calc ? JSON.stringify(calc) : ""; EV_CALC = calc; desenharCalculo();
   const sit = $("#ev-situacao"); sit.classList.toggle("hide", !e || e.situacao === "aberto");
   if (e && e.situacao !== "aberto") sit.innerHTML = `<b class="${e.situacao === "concluido" ? "ok" : "warn"}">${e.situacao === "concluido" ? "Concluído" : "Cancelado"}</b>${e.concluido_por ? " por " + esc(e.concluido_por) : ""}${e.concluido_em ? " em " + fmtUtc(e.concluido_em) : ""}${e.conclusao_obs ? " — " + esc(e.conclusao_obs) : ""}. Reabra para editar.`;
@@ -1267,7 +1299,8 @@ async function abrirEvento(id, pre = {}) {
   $("#ev-log").innerHTML = e ? (e.log || []).map(l => `<div>${fmtUtc(l.quando)} — <b>${esc(l.por)}</b>: ${esc(l.acao)}${l.detalhe ? " (" + esc(l.detalhe) + ")" : ""}</div>`).join("") + `<div>Criado por ${esc(e.criado_por || "?")}.</div>` : "";
   dEv.showModal(); if (!ro) $("#ev-titulo").focus();
 }
-$("#ev-proc").onchange = () => { const p = procPorRotulo($("#ev-proc").value); if (p && !$("#ev-resp").dataset.tocado && !$("#ev-id").value && p.responsavel_id) $("#ev-resp").value = p.responsavel_id; };
+$("#ev-proc").oninput = desenharPartesEvento;
+$("#ev-proc").onchange = () => { desenharPartesEvento(); const p = procPorRotulo($("#ev-proc").value); if (p && !$("#ev-resp").dataset.tocado && !$("#ev-id").value && p.responsavel_id) $("#ev-resp").value = p.responsavel_id; };
 $("#ev-resp").onchange = () => { $("#ev-resp").dataset.tocado = "1"; };
 $("#ev-fechar").onclick = () => dEv.close();
 async function aposEvento(msg) { dEv.close(); if (msg) aviso(msg); carregarCalendario(); carregarDashboard(); status(); }
@@ -1350,6 +1383,7 @@ async function abrirHistorico(pid) {
   irPara("historico");
 }
 async function carregarHistorico(mais) {
+  NAV.hpid = HIST.pid || 0;
   atualizarDatalist();
   if (!HIST.pid) { $("#h-vazio").classList.remove("hide"); $("#h-corpo").classList.add("hide"); return; }
   let d; try { d = await api(`/api/processos/${HIST.pid}/historico?` + histParams(mais ? HIST.proximo : null)); } catch (e) { aviso(e.message); return; }
@@ -1583,7 +1617,7 @@ document.addEventListener("click", e => { if (!e.target.closest("#pop, #b-adm, #
 $("#b-user").onclick = () => abrirPop($("#b-user"), [
   { rot: "Aparência", fn: () => irPara("aparencia") }, { rot: "Sobre o programa", fn: () => irPara("sobre") },
   { rot: "Alterar senha", fn: () => $("#b-conta").click() }, { rot: "Sair", fn: () => $("#b-sair").click() }]);
-$("#b-adm").onclick = () => abrirPop($("#b-adm"), [{ rot: "Equipe", fn: () => irPara("equipe") }, { rot: "Configurações", fn: () => irPara("config") }]);
+$("#b-adm").onclick = () => abrirPop($("#b-adm"), [{ rot: "Equipe", fn: () => irPara("equipe") }, { rot: "Servidor e backup", fn: () => irPara("servidor") }, { rot: "Configurações", fn: () => irPara("config") }]);
 $("#b-apps").onclick = () => abrirPop($("#b-apps"), APPS.length ? APPS.map(a => ({ rot: a.nome + " ↗", url: a.url })) : [{ rot: "Nenhum app configurado", fn: () => {} }]);
 
 // envelope: pedidos de exclusão (admin), resultado dos pedidos do usuário e andamentos novos
@@ -1668,7 +1702,40 @@ $("#nav-mais").onclick = () => {
 document.addEventListener("click", e => { if (!e.target.closest("#mais, #nav-mais")) fecharMais(); });
 
 // abas
+// navegação (v0.8.7.1): botão "Voltar" e voltar do navegador/Android voltam à tela anterior (aba, processo aberto e posição da rolagem)
+const NAV = { pos: 0, vis: ["inicio"], restaurando: false, hpid: 0 };
+function rotuloAba(t) { const b = document.querySelector(`#nav button[data-t="${t}"]`); return b ? (b.childNodes[0].textContent || "").trim() : t; }
+function navBarra() {
+  const ant = NAV.pos > 0 ? NAV.vis[NAV.pos - 1] : null;
+  $("#voltarbar").classList.toggle("hide", !ant);
+  if (ant) $("#voltar-rot").textContent = rotuloAba(ant);
+}
+function navIniciar() { NAV.pos = 0; NAV.vis = ["inicio"]; NAV.hpid = 0; try { history.replaceState({ n: 0, aba: "inicio", hpid: 0, y: 0 }, ""); } catch (e) {} navBarra(); }
+function navAntes(nova) {
+  if (NAV.restaurando) return;
+  const mudouProc = nova === "historico" && TAB_ATUAL === "historico" && NAV.hpid !== (HIST.pid || 0);
+  if (nova === TAB_ATUAL && !mudouProc) return;
+  try {
+    history.replaceState({ n: NAV.pos, aba: TAB_ATUAL, hpid: NAV.hpid, y: window.scrollY }, "");
+    NAV.pos++; NAV.vis = NAV.vis.slice(0, NAV.pos); NAV.vis[NAV.pos] = nova;
+    history.pushState({ n: NAV.pos, aba: nova, hpid: HIST.pid || 0, y: 0 }, "");
+  } catch (e) { return; }
+  NAV.hpid = HIST.pid || 0; navBarra();
+}
+window.addEventListener("popstate", (ev) => {
+  const s = ev.state; if (!s || !s.aba || !EU) return;
+  NAV.pos = s.n || 0; NAV.restaurando = true;
+  try {
+    if (s.aba === "historico" && s.hpid) { HIST.pid = s.hpid; const p = LISTA.find(x => x.id === s.hpid); $("#h-proc").value = p ? rotuloProc(p) : ""; }
+    irPara(s.aba);
+  } finally { NAV.restaurando = false; }
+  NAV.hpid = HIST.pid || 0; navBarra();
+  if (s.y) [150, 600].forEach(ms => setTimeout(() => window.scrollTo(0, s.y), ms));
+});
+$("#b-voltar").onclick = () => history.back();
+
 document.querySelectorAll("#nav button[data-t]").forEach(b => b.onclick = () => {
+  navAntes(b.dataset.t);
   const pai = PAI[b.dataset.t] || b.dataset.t;
   document.querySelectorAll("#nav button[data-t]").forEach(x => x.classList.toggle("on", x.dataset.t === pai));
   document.querySelectorAll("#nav button[data-t]").forEach(x => x.classList.toggle("atual", x === b));
@@ -1682,6 +1749,7 @@ document.querySelectorAll("#nav button[data-t]").forEach(b => b.onclick = () => 
   if (b.dataset.t === "penhora") { carregarPenhora(); carregarSugestoes(); }
   if (b.dataset.t === "config") carregarConfig();
   if (b.dataset.t === "equipe") carregarEquipe();
+  if (b.dataset.t === "servidor") { carregarBackup(); carregarServidor().catch(() => {}); }
   if (b.dataset.t === "sobre") carregarSobre();
   if (b.dataset.t === "publicacoes") carregarPublicacoes();
   if (b.dataset.t === "oab") carregarOab();
@@ -2672,7 +2740,7 @@ async function carregarEquipe() {
       <br><span class="mut">último acesso: ${fmtUtc(u.ultimo_acesso)}</span></td>
     <td><div class="acoes"><button class="b sm sec" data-ua="${u.id}" data-ativo="${u.ativo ? 0 : 1}">${u.ativo ? "Desativar" : "Reativar"}</button>
       <button class="b sm sec" data-us="${u.id}" data-un="${esc(u.usuario)}">Nova senha</button></div></td></tr>`).join("");
-  carregarBackup(); carregarAuditoria(); carregarServidor().catch(() => {});
+  carregarAuditoria();
 }
 async function carregarServidor() {
   const s = await api("/api/servidor");
@@ -2740,7 +2808,7 @@ $("#b-aud").onclick = () => carregarAuditoria().catch(e => aviso(e.message));
   $("#usr-nome").textContent = EU.nome + (EU.perfil === "admin" ? " (administrador)" : "");
   $("#usr").classList.remove("hide");
   if (EU.trocar_senha) { abrirSenha(true); return; }
-  await carregarLista(); await status(); carregarDashboard(); desenharSubnav("inicio"); avisoDeEntrada();
+  await carregarLista(); await status(); carregarDashboard(); desenharSubnav("inicio"); navIniciar(); avisoDeEntrada();
   setInterval(status, 4000); setInterval(async () => { await carregarLista(); atualizarEnvelope(); }, 30000);
   setInterval(() => { if (!$("#t-inicio").classList.contains("hide") && !document.hidden) carregarDashboard(); }, 30000);
 })();
