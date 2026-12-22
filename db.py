@@ -10,6 +10,7 @@ import historico
 import partes
 import risco
 import pedidos
+import lixeira
 import vinculos
 import agrupar
 import logging
@@ -181,6 +182,7 @@ class Banco:
         partes.migrar(self)
         vinculos.migrar(self)
         pedidos.migrar(self)
+        lixeira.migrar(self)
         self._migrar_link()
 
     def _migrar_link(self):
@@ -274,8 +276,10 @@ class Banco:
             except sqlite3.IntegrityError:
                 return None
 
-    def remover(self, pid):
+    def remover(self, pid, por=""):
+        """Exclui o processo e tudo o que depende dele, depois de guardar uma cópia na lixeira (30 dias; v0.8.8)."""
         with self.lock:
+            lixeira.guardar_processo(self, pid, por)
             self.conn.execute("DELETE FROM processos WHERE id=?", (pid,))
             self.conn.commit()
 

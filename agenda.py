@@ -366,10 +366,13 @@ def mudar_situacao(b, eid, situacao, por, obs=""):
         b.conn.commit()
 
 
-def excluir(b, eid):
+def excluir(b, eid, por=""):
+    """Exclui o compromisso depois de guardar uma cópia na lixeira (30 dias; v0.8.8)."""
+    import lixeira   # importação tardia: a lixeira usa este módulo
     with b.lock:
         if not b.conn.execute("SELECT 1 FROM eventos WHERE id=?", (eid,)).fetchone():
             raise ErroAgenda("Evento não encontrado.")
+        lixeira.guardar_evento(b, eid, por)
         b.conn.execute("DELETE FROM eventos WHERE id=?", (eid,))
         b.conn.commit()
 

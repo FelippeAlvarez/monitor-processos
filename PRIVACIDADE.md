@@ -35,8 +35,13 @@ POLÍTICA DE PRIVACIDADE — MONITOR DE PROCESSOS
    advogado destinatário, inclusive de processos de terceiros (partes, advogados e texto), e pode enviá-las em trechos por
    e-mail. O usuário responde por essa finalidade (LGPD) e por proteger a máquina e a caixa de e-mail.
 
-6. Exclusão. Remover um processo no painel apaga seu histórico. Para apagar tudo, feche o programa e
-   exclua a pasta "dados".
+6. Exclusão. Remover um processo ou compromisso no painel o envia à Lixeira, onde uma cópia completa (incluindo dados do processo, publicações,
+   andamentos, anotações e partes) fica por 30 dias, visível só ao administrador, e depois é apagada automaticamente; o administrador pode apagá-la antes.
+   A cópia entra nos backups e no arquivo de migração. Para apagar tudo, feche o programa e exclua a pasta "dados" (e as cópias de backup que você fez).
+
+6-A. Carga de trabalho (v0.8.8). O programa passa a somar, por usuário, compromissos atribuídos/concluídos, publicações tratadas e anotações escritas
+   (já registradas com o nome de quem agiu). Cada usuário vê só o próprio resumo; o administrador vê o de toda a equipe, pode exportá-lo em CSV/PDF e
+   cada exportação fica na auditoria. É apoio à distribuição do trabalho, não avaliação de desempenho; informe a equipe.
 
 7. Titular do programa: Felippe Alvarez de Sá. O tratamento de dados ocorre no computador do usuário, que é o responsável
    (controlador) pelos dados que cadastrar. Canal de contato: [PENDENTE DE DEFINIÇÃO]

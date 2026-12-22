@@ -1,0 +1,100 @@
+MONITOR DE PROCESSOS - COMO USAR (versao sem instalador)
+============================================================
+Copyright (c) 2026 Felippe Alvarez de Sa. Todos os direitos reservados.
+Veja tambem: MANUAL.md, TERMOS_DE_USO.md, PRIVACIDADE.md e LICENSE (nesta pasta).
+
+Este pacote nao tem instalador. O Windows 11 costuma bloquear programas
+(.exe) sem assinatura digital; por isso o Monitor roda a partir desta pasta,
+com o Python oficial. Nao e preciso ser administrador do computador.
+
+
+1) INSTALAR O PYTHON (uma unica vez por computador)
+---------------------------------------------------
+- Abra https://www.python.org/downloads/ e baixe o Python (versao 3.9 ou mais nova).
+- Na PRIMEIRA tela do instalador, MARQUE a caixa "Add python.exe to PATH".
+- Clique em "Install Now". Quando terminar, feche o instalador.
+
+
+2) COLOCAR A PASTA NO COMPUTADOR
+--------------------------------
+- Clique com o botao direito no arquivo .zip e escolha "Extrair tudo...".
+  NAO abra os arquivos de dentro do .zip: extraia antes.
+- Escolha um lugar simples, por exemplo C:\MonitorProcessos
+  (evite pastas com nomes muito longos). Nunca rode o programa em dois
+  computadores ao mesmo tempo sobre a mesma pasta de dados, nem com o Dropbox
+  no meio: veja o MANUAL.md, secao 18.
+
+
+3) ABRIR O PROGRAMA
+-------------------
+A) Para usar so neste computador: clique duas vezes em  iniciar.bat
+B) Para a equipe usar de outros aparelhos (computador do escritorio ou
+   celular, na mesma rede Wi-Fi): clique duas vezes em  iniciar-servidor.bat
+   A janela preta mostra o endereco, parecido com  http://192.168.x.x:porta
+   Digite esse endereco no navegador dos outros aparelhos.
+   Se o Windows perguntar sobre o Firewall, permita em "Redes privadas".
+
+IMPORTANTE: nao feche a janela preta. Se fechar, o Monitor para.
+No modo servidor, se o programa parar por erro, ele reinicia sozinho em 15 s.
+
+Se aparecer o aviso azul "O Windows protegeu o computador":
+clique em "Mais informacoes" e depois em "Executar mesmo assim".
+Isso acontece com qualquer arquivo .bat baixado da internet.
+
+Se a janela preta mostrar um erro ou fechar sozinha: tire uma foto dela
+e envie ao responsavel pelo programa.
+
+
+4) PRIMEIRO ACESSO
+------------------
+- Abra o endereco no navegador (o iniciar.bat abre sozinho).
+- Na primeira vez, o programa pede para criar o administrador. Use o
+  "Codigo de configuracao" que aparece na janela preta (vale uma vez so).
+- Depois, o administrador cadastra os demais usuarios em
+  Administracao > Equipe.
+
+
+5) FAZER O PROGRAMA ABRIR SOZINHO (opcional, para o computador servidor)
+------------------------------------------------------------------------
+- Clique duas vezes em  instalar-inicio-automatico.bat
+  Ele abre o servidor 30 segundos depois que voce entrar no Windows.
+- Para desfazer: remover-inicio-automatico.bat
+- Atencao: so funciona depois que alguem entra no Windows. Para o servidor
+  voltar sozinho apos uma queda de energia, o Windows precisa entrar sozinho
+  no usuario e nao pode suspender. Veja o MANUAL.md, secao 46.
+
+
+6) COPIA DE SEGURANCA (BACKUP)
+------------------------------
+- Entre como administrador: Administracao > Servidor e backup.
+- Escolha a pasta do backup (pode ser uma pasta do Dropbox: so a COPIA fica la,
+  nunca o banco em uso) e a hora. Clique em "Fazer backup agora" para testar.
+- Para trocar de computador: nessa mesma tela, "Baixar arquivo de migracao
+  (.zip)". No computador novo, feche o Monitor, rode  restaurar.bat  e
+  arraste o .zip para a janela.
+
+
+7) ATUALIZAR PARA UMA VERSAO NOVA (sem perder dados)
+----------------------------------------------------
+1. Feche a janela preta do Monitor.
+2. Faca um backup (item 6). Se o computador for outro, copie tambem a
+   pasta "dados" para um lugar seguro.
+3. Extraia o .zip novo e copie TUDO para dentro da pasta antiga, escolhendo
+   "Substituir os arquivos no destino".
+   A pasta "dados" (seus processos, usuarios e configuracoes) NAO vem no
+   .zip e, por isso, NAO e substituida. Nunca apague a pasta "dados".
+4. Abra de novo o iniciar.bat ou o iniciar-servidor.bat.
+5. Confira a versao em Sobre (menu).
+
+
+8) LIXEIRA
+----------
+Processos e compromissos excluidos ficam 30 dias na Lixeira (Administracao >
+Lixeira). So o administrador restaura. Depois de 30 dias a copia e apagada.
+
+
+9) ONDE FICAM OS DADOS
+----------------------
+Tudo fica na pasta "dados" desta pasta: banco (processos.db), configuracoes
+(config.json) e registros. Nada e enviado para a internet, a nao ser as
+consultas ao DataJud e ao DJEN (CNJ) e os e-mails que voce configurar.

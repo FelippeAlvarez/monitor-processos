@@ -78,7 +78,7 @@ def decidir(b, pid_pedido, acao, por, obs=""):
         raise ErroAgenda("Pedido não encontrado ou já decidido.")
     novo = ACOES[acao]
     if novo == "confirmado":
-        b.remover(p["processo_id"])
+        b.remover(p["processo_id"], por)
     with b.lock:
         b.conn.execute("UPDATE pedidos_exclusao SET status=?, decidido_por=?, decidido_em=?, obs=?, ciente=? WHERE id=?",
                        (novo, por, agora(), _txt(obs), 0 if novo != "aguardando" else 1, p["id"]))

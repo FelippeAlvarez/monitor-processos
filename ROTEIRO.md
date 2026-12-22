@@ -10,6 +10,7 @@ Registro mantido para retomar o projeto sem perder o contexto. Última atualiza�
 ## Entregue
 - v0.8.3 — marcação de penhora facilitada. v0.8.3.1 — CNJ instável não vira erro em massa; reincidentes no fim da fila; log baixável.
 - v0.8.4 — processos relacionados (apenso, recurso, correlato): vínculo sempre criado por pessoa; alerta ao principal (apenso/recurso, subindo a cadeia); correlato só guarda relação e link; auditoria com data e hora; vínculo sobrevive a arquivamento/remoção.
+- v0.8.8 — lixeira de 30 dias (processos e compromissos; pergunta restaurar/recadastrar), aba Carga de trabalho (agenda prevista + relatório do passado, CSV e PDF), LEIA-ME do pacote sem instalador.
 - v0.8.7.1 — partes no evento, botão Voltar (+ navegador/Android), aba Servidor e backup.
 - v0.8.7 — servidor: iniciar-servidor.bat com reinício, tarefa agendada ao entrar no Windows, /saude + e-mail (backup atrasado, sem consultas, reinício sem aviso), endereços permitidos, migração (exportar/restaurar), conferência do backup, PWA. NÃO testado no Windows real.
 - v0.8.6.3 — feriados cadastráveis (salvar/editar/excluir), por tribunal, móveis a partir da Páscoa/Carnaval/Corpus; o cálculo de prazo usa o tribunal do número do processo.
@@ -49,4 +50,4 @@ Registro mantido para retomar o projeto sem perder o contexto. Última atualiza�
 - Leads (a fazer, DEPOIS da v0.8.7: servidor e backup): todos da equipe veem todos os leads por regra, mas cada lead terá um botão "restringir" (só o responsável e o administrador). Entra como 7º botão do menu.
 - Exclusão de processo: administrador exclui após digitar EXCLUIR; demais pedem e o administrador confirma, recusa ou aguarda.
 - Envelope de mensagens reúne pedidos de exclusão e novos andamentos/publicações.
-- Pendências: tela para editar os endereços dos Apps; lixeira com recuperação por 30 dias (adiada); backup diário (v0.8.7); cadastro de clientes (para Leads e futuros dados do cliente).
+- Pendências: tela para editar os endereços dos Apps; lixeira com recuperação por 30 dias (FEITA na v0.8.8); backup diário (v0.8.7); cadastro de clientes (para Leads e futuros dados do cliente).

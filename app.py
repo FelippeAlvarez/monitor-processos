@@ -25,6 +25,7 @@ from urllib.parse import parse_qs, urlparse
 
 import auth
 import agenda
+import carga
 import gestao
 import historico
 import janela
@@ -32,6 +33,7 @@ import lembretes
 import partes
 import risco
 import pedidos
+import lixeira
 import vinculos
 import prazos
 import backup
@@ -333,7 +335,7 @@ def r_evento_del(h, eid):
         return h.json({"erro": "Evento não encontrado."}, 404)
     if h.usuario["perfil"] != "admin" and e["criado_por"] != h.usuario["nome"]:
         return h.json({"erro": "Só o administrador ou quem criou o evento pode excluí-lo. Você pode cancelá-lo."}, 403)
-    agenda.excluir(CTX.banco, int(eid))
+    agenda.excluir(CTX.banco, int(eid), h.usuario["nome"])
     h.auditar("evento_excluido", f"#{eid} {e['titulo'][:60]} ({e['data']}, {e['tipo_nome']})")
     h.json({"ok": True})
 
@@ -954,8 +956,10 @@ def r_adicionar(h):
         return h.json({"erro": "Nenhum número CNJ encontrado no texto."}, 400)
     if len(numeros) > 1:
         apelido = ""  # apelido só faz sentido para um processo
-    res = {"adicionados": [], "repetidos": [], "invalidos": []}
+    res = {"adicionados": [], "repetidos": [], "invalidos": [], "na_lixeira": []}
     novos_ids = []
+    existentes = {p["numero_limpo"] for p in CTX.banco.listar_basico()}
+    forcar = {re.sub(r"\D", "", str(x)) for x in (corpo.get("recadastrar_lixeira") or [])}   # números que o usuário mandou recadastrar do zero
     for n in numeros:
         try:
             info = datajud.interpretar_numero(n)
@@ -963,6 +967,13 @@ def r_adicionar(h):
         except (datajud.ErroNumero, datajud.TribunalNaoSuportado) as e:
             res["invalidos"].append({"numero": n, "motivo": str(e)})
             continue
+        if info["limpo"] not in existentes and info["limpo"] not in forcar:
+            lx = lixeira.por_numeros(CTX.banco, [info["limpo"]]).get(info["limpo"])
+            if lx:   # v0.8.8: o número está na lixeira; quem decide é o usuário (restaurar ou recadastrar do zero)
+                res["na_lixeira"].append({"numero": info["numero"], "limpo": info["limpo"], "lixeira_id": lx["id"],
+                                          "excluido_por": lx["excluido_por"], "excluido_em": lx["excluido_em"],
+                                          "dias_restantes": lx["dias_restantes"], "resumo": lx["resumo"]})
+                continue
         pid = CTX.banco.adicionar(info["numero"], info["limpo"], alias, apelido, cliente, pasta, monitorar, motivo, motivo_obs)
         if pid is None:
             res["repetidos"].append(info["numero"])
@@ -978,14 +989,94 @@ def r_adicionar(h):
     h.json(res)
 
 
+# ---------------------------------------------------------------- carga de trabalho (v0.8.8)
+def _carga_escopo(h):
+    """Administrador vê todos; os demais veem só a própria carga (decisão do titular, 22/12/2026)."""
+    if h.usuario["perfil"] == "admin":
+        return None, True
+    return [h.usuario["id"]], False
+
+
+def _carga_param(h, nome, padrao=""):
+    return (parse_qs(urlparse(h.path).query).get(nome) or [padrao])[0].strip()
+
+
+def _carga_prevista(h):
+    dias = _carga_param(h, "dias", str(carga.DIAS_PADRAO))
+    ids, sem = _carga_escopo(h)
+    return carga.prevista(CTX.banco, dt.date.today(), int(dias) if dias.isdigit() else 0, ids, sem)
+
+
+def _carga_passado(h):
+    hoje = dt.date.today()
+    ate = carga._data(_carga_param(h, "ate") or hoje.isoformat(), "Data final")
+    de = carga._data(_carga_param(h, "de") or (ate - dt.timedelta(days=89)).isoformat(), "Data inicial")
+    ids, sem = _carga_escopo(h)
+    return carga.passado(CTX.banco, de, ate, hoje, ids, sem)
+
+
+def r_carga_prevista(h):
+    try:
+        h.json(_carga_prevista(h))
+    except carga.ErroCarga as e:
+        h.json({"erro": str(e)}, 400)
+
+
+def r_carga_passado(h):
+    try:
+        h.json(_carga_passado(h))
+    except carga.ErroCarga as e:
+        h.json({"erro": str(e)}, 400)
+
+
+def _carga_csv(h, fn, gerar, nome):
+    try:
+        r = fn(h)
+    except carga.ErroCarga as e:
+        return h.json({"erro": str(e)}, 400)
+    h.auditar("relatorio_carga_exportado", f"{nome} ({'todos' if h.usuario['perfil'] == 'admin' else 'só o próprio'})")
+    h.enviar(gerar(r), "text/csv; charset=utf-8",
+             cabecalhos={"Content-Disposition": f'attachment; filename="{nome}-{dt.date.today():%Y%m%d}.csv"'})
+
+
+def r_carga_prevista_csv(h):
+    _carga_csv(h, _carga_prevista, carga.csv_prevista, "agenda-prevista")
+
+
+def r_carga_passado_csv(h):
+    _carga_csv(h, _carga_passado, carga.csv_passado, "relatorio-de-carga")
+
+
+def r_lixeira(h):
+    h.json({"itens": lixeira.listar(CTX.banco), "dias": lixeira.DIAS})
+
+
+def r_lixeira_restaurar(h, lid):
+    try:
+        it = lixeira.restaurar(CTX.banco, int(lid), h.usuario["nome"])
+    except agenda.ErroAgenda as e:
+        return _erro_agenda(h, e)
+    h.auditar("lixeira_restaurada", f"{it['tipo']} {it['numero'] or it['titulo']} | por {h.usuario['nome']}")
+    h.json({"ok": True, "tipo": it["tipo"], "numero": it["numero"]})
+
+
+def r_lixeira_descartar(h, lid):
+    try:
+        lixeira.descartar(CTX.banco, int(lid))
+    except agenda.ErroAgenda as e:
+        return _erro_agenda(h, e)
+    h.auditar("lixeira_descartada", f"item #{lid} apagado de vez por {h.usuario['nome']}")
+    h.json({"ok": True})
+
+
 def r_remover(h, pid):
     """Administrador: exclui na hora. Demais usuários: só registram um PEDIDO de exclusão (v0.8.6.2)."""
     p = CTX.banco.obter(int(pid))
     if not p:
         return h.json({"ok": True})
     if h.usuario["perfil"] == "admin":
-        CTX.banco.remover(int(pid))
-        h.auditar("processo_removido", f"{p['numero']} | em {_quando()} por {h.usuario['nome']}")
+        CTX.banco.remover(int(pid), h.usuario["nome"])
+        h.auditar("processo_removido", f"{p['numero']} | em {_quando()} por {h.usuario['nome']} (cópia na lixeira por {lixeira.DIAS} dias)")
         return h.json({"ok": True})
     try:
         ped = pedidos.criar(CTX.banco, p, h.usuario["nome"], h.corpo().get("motivo", ""))
@@ -1326,9 +1417,17 @@ def r_importar(h):
     motivo, motivo_obs = _motivo(c)
     existentes = {p["numero_limpo"] for p in CTX.banco.listar_basico()}
     novos = [v for v in r["validos"] if v["limpo"] not in existentes]
-    res = {"encontrados": len(r["validos"]), "novos": len(novos), "repetidos": len(r["validos"]) - len(novos),
+    repetidos = len(r["validos"]) - len(novos)
+    na_lixeira = lixeira.por_numeros(CTX.banco, [v["limpo"] for v in novos])
+    lixo = [v for v in novos if v["limpo"] in na_lixeira]
+    if lixo and not c.get("recadastrar_lixeira"):   # v0.8.8: por padrão não recadastra sobre o que está na lixeira
+        ficam = {v["limpo"] for v in lixo}
+        novos = [v for v in novos if v["limpo"] not in ficam]
+    res = {"encontrados": len(r["validos"]), "novos": len(novos), "repetidos": repetidos,
            "invalidos": r["invalidos"][:50], "invalidos_total": len(r["invalidos"]), "colunas": r["colunas"],
-           "amostra": [v["numero"] for v in novos[:5]]}
+           "amostra": [v["numero"] for v in novos[:5]],
+           "na_lixeira": len(lixo), "na_lixeira_ignorados": 0 if c.get("recadastrar_lixeira") else len(lixo),
+           "na_lixeira_amostra": [v["numero"] for v in lixo[:5]]}
     if c.get("simular", True):
         res["simulado"] = True
         return h.json(res)
@@ -1414,6 +1513,13 @@ ROTAS = [
     ("POST", r"/api/visto-todos", r_visto_todos, "usu"),
     ("GET", r"/api/dashboard", r_dashboard, "usu"),
     ("GET", r"/api/gestao", r_gestao, "adm"),
+    ("GET", r"/api/carga/prevista", r_carga_prevista, "usu"),
+    ("GET", r"/api/carga/prevista\.csv", r_carga_prevista_csv, "usu"),
+    ("GET", r"/api/carga/passado", r_carga_passado, "usu"),
+    ("GET", r"/api/carga/passado\.csv", r_carga_passado_csv, "usu"),
+    ("GET", r"/api/lixeira", r_lixeira, "adm"),
+    ("POST", r"/api/lixeira/(\d+)/restaurar", r_lixeira_restaurar, "adm"),
+    ("DELETE", r"/api/lixeira/(\d+)", r_lixeira_descartar, "adm"),
     ("GET", r"/api/tipos-evento", r_tipos_evento, "usu"),
     ("POST", r"/api/tipos-evento", r_tipo_evento_add, "adm"),
     ("POST", r"/api/tipos-evento/(\d+)", r_tipo_evento_edit, "adm"),
@@ -1642,6 +1748,13 @@ def agendador():
             verificar_saude()
         except Exception as e:  # noqa: BLE001
             logging.getLogger("monitor").exception("Falha na verificação de saúde: %r", e)
+        try:
+            if voltas % 120 == 0:   # a cada ~1 hora
+                n = lixeira.purgar(CTX.banco)
+                if n:
+                    logging.getLogger("monitor").info("Lixeira: %d item(ns) com mais de %d dias apagado(s).", n, lixeira.DIAS)
+        except Exception as e:  # noqa: BLE001
+            logging.getLogger("monitor").exception("Falha ao limpar a lixeira: %r", e)
         if CTX.trava:
             CTX.trava.batimento()
         voltas += 1

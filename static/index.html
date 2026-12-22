@@ -20,6 +20,17 @@
   html[data-estilo="classico"][data-modo="dark"] { --bg:#0b1119; --card:#131b27; --tx:#ece8dd; --mut:#a6aca9; --bd:#2b3646; --ac:#d4b070; --btn:#1d5a8a; --hd:#000; --hd-bd:#d4b070; --gold:#d4b070; --av-bg:#2a2314; --av-tx:#d4b070; }
   * { box-sizing: border-box; }
   body { margin:0; font:calc(var(--tam) * var(--e))/1.45 var(--fonte); background:var(--bg); color:var(--tx); }
+  .so-imp { display:none; }
+  .cgt th, .cgt td { padding:7px 4px; } .cgt th { font-size:calc(11px * var(--e)); letter-spacing:0; } .cgt td:first-child, .cgt th:first-child { padding-left:8px; } .cgt td.mut { white-space:normal; min-width:120px; max-width:190px; }
+  .cgt td.n, .cgt th.n { text-align:right; } .cgt .z { color:var(--mut); } .cgt td[data-cg] { cursor:pointer; font-weight:700; color:var(--ac); } .cgt td[data-cg].err { color:var(--err, #b3261e); } .cgt td[data-cg]:hover { background:var(--hov, rgba(0,0,0,.05)); } .cgt tr.tot td { font-weight:700; border-top:2px solid var(--bd); }
+  @media print {
+    body.imp-carga header, body.imp-carga .aviso, body.imp-carga #nav, body.imp-carga #subnav, body.imp-carga #voltarbar, body.imp-carga .nao-imp, body.imp-carga #msg { display:none !important; }
+    body.imp-carga #t-carga .card:not(.imp-alvo) { display:none !important; }
+    body.imp-carga .so-imp { display:block; margin:0 0 8px; font-size:12px; }
+    body.imp-carga { background:#fff !important; color:#000 !important; }
+    body.imp-carga #t-carga .card { box-shadow:none; border:0; padding:0; } body.imp-carga #t-carga * { color:#000 !important; }
+    body.imp-carga #t-carga div { overflow:visible !important; } body.imp-carga #t-carga table { font-size:11px; }
+  }
   .num { font-family:ui-monospace, Consolas, monospace; font-size:calc(13px * var(--e)); white-space:nowrap; }
   /* cabeçalho */
   header { background:var(--hd); color:var(--hd-tx); padding:8px 20px; border-bottom:1px solid var(--hd-bd); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
@@ -304,6 +315,16 @@
   <input id="dc-inp" class="hide" autocomplete="off">
   <div class="acoes" style="margin-top:12px"><button class="b" type="button" id="dc-ok">Confirmar</button><button class="b sec" type="button" id="dc-x">Cancelar</button></div>
 </form></dialog>
+<dialog id="d-lix"><form method="dialog">
+  <h3 style="margin-top:0">Este processo está na lixeira</h3>
+  <p id="dl-txt"></p>
+  <p class="mut" id="dl-obs" style="font-size:calc(13px * var(--e))"></p>
+  <div class="acoes" style="margin-top:12px;flex-wrap:wrap">
+    <button class="b" type="button" id="dl-rest">Restaurar</button>
+    <button class="b sec" type="button" id="dl-novo">Recadastrar do zero</button>
+    <button class="b sec" type="button" id="dl-x">Cancelar</button>
+  </div>
+</form></dialog>
 <dialog id="d-mon"><form method="dialog">
   <h3 style="margin-top:0" id="dm-tit">Monitorar diariamente</h3>
   <p class="mut" id="dm-txt"></p>
@@ -437,6 +458,7 @@ Esta ferramenta é apenas apoio: <b>não substitui a conferência no tribunal, a
 <nav id="nav">
   <button data-t="inicio" class="on pri">Início</button>
   <button data-t="gestao" class="so-adm sub">Gestão</button>
+  <button data-t="carga" class="sub">Carga de trabalho</button>
   <button data-t="painel" class="pri">Processos</button>
   <button data-t="historico" class="sub">Histórico</button>
   <button data-t="calendario" class="pri">Calendário <span class="badge hide" id="nav-cal"></span></button>
@@ -446,6 +468,7 @@ Esta ferramenta é apenas apoio: <b>não substitui a conferência no tribunal, a
   <button data-t="adicionar" class="sub">Adicionar</button>
   <button data-t="equipe" class="so-adm sub">Equipe</button>
   <button data-t="servidor" class="so-adm sub">Servidor e backup</button>
+  <button data-t="lixeira" class="so-adm sub">Lixeira</button>
   <button data-t="config" class="so-adm sub">Configurações</button>
   <button data-t="aparencia" class="sub">Aparência</button>
   <button data-t="sobre" class="sub">Sobre</button>
@@ -480,6 +503,42 @@ Esta ferramenta é apenas apoio: <b>não substitui a conferência no tribunal, a
     <div class="card"><b>Atenção</b><div id="i-aten"></div></div>
   </div>
   <p class="mut" style="font-size:calc(13px * var(--e))">Os números contam só processos ativos. Publicações iguais enviadas a várias partes contam uma vez. Andamentos vêm do DataJud (com defasagem); o gráfico usa a data do andamento/da disponibilização.</p>
+</section>
+<section id="t-carga" class="hide">
+  <div class="so-imp" id="cg-cab-imp"></div>
+  <p class="mut nao-imp" id="cg-escopo" style="margin-top:0"></p>
+  <div class="card" id="cg-card-prev">
+    <b>Agenda prevista</b> <span class="mut">compromissos em aberto, por responsável</span>
+    <div class="acoes nao-imp" style="align-items:end;margin:8px 0">
+      <div><label for="cg-dias">Próximos</label><select id="cg-dias"><option value="7">7 dias</option><option value="15">15 dias</option><option value="30" selected>30 dias</option><option value="60">60 dias</option><option value="90">90 dias</option></select></div>
+      <button class="b sec sm" type="button" id="cg-p-csv">Baixar CSV (Excel)</button>
+      <button class="b sec sm" type="button" id="cg-p-pdf">Imprimir / salvar em PDF</button>
+    </div>
+    <div style="overflow-x:auto"><table id="cg-prev" class="cgt"></table></div>
+    <p class="mut" id="cg-prev-obs" style="font-size:calc(13px * var(--e))"></p>
+  </div>
+  <div class="card" id="cg-card-pas">
+    <b>Relatório do passado</b> <span class="mut">o que cada pessoa teve e fez no período</span>
+    <div class="acoes nao-imp" style="align-items:end;margin:8px 0">
+      <div><label for="cg-per">Período</label><select id="cg-per"><option value="30">Últimos 30 dias</option><option value="90" selected>Últimos 90 dias</option><option value="180">Últimos 180 dias</option><option value="365">Últimos 12 meses</option><option value="x">Escolher datas…</option></select></div>
+      <div class="hide" id="cg-x"><label for="cg-de">De</label><input type="date" id="cg-de"> <label for="cg-ate">Até</label><input type="date" id="cg-ate"></div>
+      <button class="b sec sm" type="button" id="cg-s-ok">Gerar</button>
+      <button class="b sec sm" type="button" id="cg-s-csv">Baixar CSV (Excel)</button>
+      <button class="b sec sm" type="button" id="cg-s-pdf">Imprimir / salvar em PDF</button>
+    </div>
+    <div style="overflow-x:auto"><table id="cg-pas" class="cgt"></table></div>
+    <div class="mut" style="font-size:calc(13px * var(--e));margin-top:8px">
+      <b>Como ler.</b> “Compromissos” são os que têm data dentro do período (sem os cancelados), atribuídos ao responsável de hoje: se um compromisso mudou de dono, aparece com o dono atual.
+      “% no prazo” = concluídos no prazo ÷ (concluídos no prazo + concluídos com atraso + em aberto e vencidos).
+      “Concluídos por ele”, “Criados por ele”, “Publicações” e “Anotações” contam o que a pessoa fez no período, seja de quem for o compromisso.
+      <b>Contagem não é esforço:</b> uma audiência pesa mais que uma diligência, e o relatório não mede horas; veja a quebra por tipo abaixo do nome. Use como apoio para distribuir o trabalho, não como nota de desempenho.
+    </div>
+  </div>
+</section>
+<section id="t-lixeira" class="hide">
+  <h2>Lixeira</h2>
+  <p class="mut">Processos e compromissos excluídos ficam aqui por <b id="lx-dias">30</b> dias. Só o administrador vê esta tela e restaura. Passado o prazo, a cópia é apagada sozinha e não há como recuperar. A cópia também entra nos backups.</p>
+  <div id="lx-tab"></div><p class="mut hide" id="lx-vazio">A lixeira está vazia.</p>
 </section>
 <section id="t-gestao" class="hide">
   <div class="acoes" style="margin-bottom:12px;align-items:end">
@@ -711,7 +770,7 @@ Esta ferramenta é apenas apoio: <b>não substitui a conferência no tribunal, a
     <label style="margin-top:10px"><input type="checkbox" id="i-mon" style="width:auto"> Monitorar diariamente TODOS os que forem cadastrados</label>
     <div class="grid2"><div><label for="i-motivo">Motivo (se monitorar todos)</label><select id="i-motivo" class="sel-motivo" style="width:100%;padding:8px"></select></div></div>
     <div id="i-res" class="mut" style="margin-top:10px"></div>
-    <div class="acoes hide" id="i-acoes" style="margin-top:8px"><button class="b" id="b-i-ok">Cadastrar os novos</button></div>
+    <div class="acoes hide" id="i-acoes" style="margin-top:8px"><label id="i-lix-l" class="hide" style="flex-basis:100%"><input type="checkbox" id="i-lix"> Recadastrar também os que estão na lixeira, do zero (sem os compromissos, anotações e histórico antigos)</label><button class="b" id="b-i-ok">Cadastrar os novos</button></div>
   </div>
   <div class="card">
     <label for="a-num">Número(s) CNJ — um ou vários (um por linha, ou colados de uma planilha)</label>
@@ -1574,9 +1633,9 @@ function desenharPenhoraInicio(p) {
 $("#cal-ftoggle").onclick = () => { const a = $("#cal-filtros").classList.toggle("aberto"); $("#cal-ftoggle").setAttribute("aria-expanded", a); $("#cal-ftoggle").textContent = a ? "Filtros ▴" : "Filtros ▾"; };
 // v0.8.6.2 — menu reduzido: grupos de abas, menus do usuário/administração/apps e envelope de mensagens
 let APPS = [];
-const PAI = { gestao: "inicio", historico: "painel", adicionar: "painel", oab: "publicacoes" };
+const PAI = { gestao: "inicio", carga: "inicio", historico: "painel", adicionar: "painel", oab: "publicacoes" };
 const GRUPOS = {
-  inicio: [["inicio", "Meu painel"], ["gestao", "Gestão da equipe", true]],
+  inicio: [["inicio", "Meu painel"], ["carga", "Carga de trabalho"], ["gestao", "Gestão da equipe", true]],
   painel: [["painel", "Lista de processos"], ["historico", "Histórico"], ["adicionar", "Adicionar processo"]],
   publicacoes: [["publicacoes", "Publicações"], ["oab", "Filtros de OAB"]],
 };
@@ -1617,7 +1676,7 @@ document.addEventListener("click", e => { if (!e.target.closest("#pop, #b-adm, #
 $("#b-user").onclick = () => abrirPop($("#b-user"), [
   { rot: "Aparência", fn: () => irPara("aparencia") }, { rot: "Sobre o programa", fn: () => irPara("sobre") },
   { rot: "Alterar senha", fn: () => $("#b-conta").click() }, { rot: "Sair", fn: () => $("#b-sair").click() }]);
-$("#b-adm").onclick = () => abrirPop($("#b-adm"), [{ rot: "Equipe", fn: () => irPara("equipe") }, { rot: "Servidor e backup", fn: () => irPara("servidor") }, { rot: "Configurações", fn: () => irPara("config") }]);
+$("#b-adm").onclick = () => abrirPop($("#b-adm"), [{ rot: "Equipe", fn: () => irPara("equipe") }, { rot: "Servidor e backup", fn: () => irPara("servidor") }, { rot: "Lixeira", fn: () => irPara("lixeira") }, { rot: "Configurações", fn: () => irPara("config") }]);
 $("#b-apps").onclick = () => abrirPop($("#b-apps"), APPS.length ? APPS.map(a => ({ rot: a.nome + " ↗", url: a.url })) : [{ rot: "Nenhum app configurado", fn: () => {} }]);
 
 // envelope: pedidos de exclusão (admin), resultado dos pedidos do usuário e andamentos novos
@@ -1749,12 +1808,130 @@ document.querySelectorAll("#nav button[data-t]").forEach(b => b.onclick = () => 
   if (b.dataset.t === "penhora") { carregarPenhora(); carregarSugestoes(); }
   if (b.dataset.t === "config") carregarConfig();
   if (b.dataset.t === "equipe") carregarEquipe();
+  if (b.dataset.t === "lixeira") carregarLixeira();
+  if (b.dataset.t === "carga") carregarCarga();
   if (b.dataset.t === "servidor") { carregarBackup(); carregarServidor().catch(() => {}); }
   if (b.dataset.t === "sobre") carregarSobre();
   if (b.dataset.t === "publicacoes") carregarPublicacoes();
   if (b.dataset.t === "oab") carregarOab();
 });
 
+
+// ---- v0.8.8 carga de trabalho
+const cgN = (n) => n ? n : '<span class="z">·</span>';
+async function verNoCalendario(resp, de, ate) {
+  await prepararAgenda();
+  ["#cal-f-proc", "#cal-f-q"].forEach(i => $(i).value = ""); CAL.tiposSel.clear(); desenharTiposFiltro();
+  $("#cal-f-resp").value = resp; $("#cal-f-sit").value = "aberto"; $("#cal-vis").value = "lista"; $("#cal-f-de").value = de || ""; $("#cal-f-ate").value = ate || "";
+  irPara("calendario");
+}
+async function carregarCargaPrevista() {
+  let d; try { d = await api("/api/carga/prevista?dias=" + $("#cg-dias").value); } catch (e) { $("#cg-prev").innerHTML = `<tr><td class="err">${esc(e.message)}</td></tr>`; return; }
+  const ontem = iso(new Date(Date.now() - 864e5)), respv = (x) => x.id === null ? "sem" : String(x.id);
+  const cab = `<tr><th>Responsável</th><th class="n">Atrasados</th>${d.semanas.map(w => `<th class="n">${dataBr(w.de).slice(0, 5)}${w.de === w.ate ? "" : "–" + dataBr(w.ate).slice(0, 5)}</th>`).join("")}<th class="n">Total</th><th>Por tipo</th></tr>`;
+  const lin = (x, tot) => `<tr class="${tot ? "tot" : ""}"><td><b>${esc(x.nome)}</b></td>
+    <td class="n ${x.atrasados ? "err" : ""}" ${x.atrasados ? `data-cg="${tot ? "" : respv(x)}||${ontem}"` : ""}>${cgN(x.atrasados)}</td>
+    ${x.semanas.map((n, i) => `<td class="n" ${n ? `data-cg="${tot ? "" : respv(x)}|${d.semanas[i].de}|${d.semanas[i].ate}"` : ""}>${cgN(n)}</td>`).join("")}
+    <td class="n" ${x.total ? `data-cg="${tot ? "" : respv(x)}|${d.de}|${d.ate}"` : ""}><b>${x.total}</b></td>
+    <td class="mut">${Object.keys(x.por_tipo).map(t => `${esc(t)} ${x.por_tipo[t]}`).join(" · ") || "—"}</td></tr>`;
+  $("#cg-prev").innerHTML = cab + d.linhas.map(x => lin(x, false)).join("") + (d.linhas.length > 1 ? lin(d.total, true) : "");
+  $("#cg-prev-obs").textContent = `De ${dataBr(d.de)} a ${dataBr(d.ate)}, semana a semana a partir de hoje. “Atrasados” são os em aberto com data anterior a hoje. Clique em um número para ver os compromissos no calendário. Concluídos e cancelados não entram.`;
+}
+function cgPeriodo() {
+  const p = $("#cg-per").value, a = hojeIso();
+  if (p === "x") return `de=${$("#cg-de").value}&ate=${$("#cg-ate").value || a}`;
+  return `de=${iso(new Date(Date.now() - (Number(p) - 1) * 864e5))}&ate=${a}`;
+}
+async function carregarCargaPassado() {
+  let d; try { d = await api("/api/carga/passado?" + cgPeriodo()); } catch (e) { $("#cg-pas").innerHTML = `<tr><td class="err">${esc(e.message)}</td></tr>`; return; }
+  const lin = (x, tot) => `<tr class="${tot ? "tot" : ""}"><td><b>${esc(x.nome)}</b><div class="mut" style="font-size:calc(12px * var(--e));font-weight:400">${Object.keys(x.por_tipo).map(t => `${esc(t)} ${x.por_tipo[t]}`).join(" · ") || "—"}</div></td><td class="n">${x.atribuidos}</td><td class="n">${cgN(x.concluidos_prazo)}</td><td class="n">${cgN(x.concluidos_atraso)}</td>
+    <td class="n">${x.media_atraso === null ? "—" : String(x.media_atraso).replace(".", ",") + " d"}</td><td class="n ${x.abertos_vencidos ? "err" : ""}">${cgN(x.abertos_vencidos)}</td><td class="n">${cgN(x.abertos_a_vencer)}</td><td class="n">${cgN(x.cancelados)}</td>
+    <td class="n">${x.pct_no_prazo === null ? "—" : x.pct_no_prazo + "%"}</td><td class="n">${cgN(x.concluidos_por_ele)}</td><td class="n">${cgN(x.criados_por_ele)}</td><td class="n">${cgN(x.pub_tratadas)}</td><td class="n">${cgN(x.pub_analise)}</td><td class="n">${cgN(x.anotacoes)}</td><td class="n">${cgN(x.processos)}</td></tr>`;
+  $("#cg-pas").innerHTML = `<tr><th>Responsável</th><th class="n">Compro&shy;missos</th><th class="n">No prazo</th><th class="n">Com atraso</th><th class="n">Atraso médio</th><th class="n">Vencidos em aberto</th><th class="n">A vencer</th><th class="n">Cancel.</th><th class="n">% no prazo</th><th class="n">Concl. por ele</th><th class="n">Criados por ele</th><th class="n">Pub. tratadas</th><th class="n">Pub. em análise</th><th class="n">Anota&shy;ções</th><th class="n">Proc. hoje</th></tr>` +
+    d.linhas.map(x => lin(x, false)).join("") + (d.linhas.length > 1 ? lin(d.total, true) : "");
+  CG.passado = d;
+}
+const CG = { passado: null };
+async function carregarCarga() {
+  const adm = EU && EU.perfil === "admin";
+  $("#cg-escopo").textContent = adm ? "Você vê a carga de toda a equipe." : "Você vê a sua própria carga. O administrador vê a de toda a equipe.";
+  const h = hojeIso(); if (!$("#cg-ate").value) { $("#cg-ate").value = h; $("#cg-de").value = iso(new Date(Date.now() - 89 * 864e5)); }
+  await Promise.all([carregarCargaPrevista(), carregarCargaPassado()]);
+}
+function imprimirCarga(card, titulo) {
+  document.querySelectorAll("#t-carga .card").forEach(c => c.classList.toggle("imp-alvo", c.id === card));
+  $("#cg-cab-imp").textContent = `ASA Advocacia — Monitor de Processos · ${titulo} · emitido em ${new Date().toLocaleString("pt-BR")} por ${EU.nome}` +
+    (card === "cg-card-pas" && CG.passado ? ` · período de ${dataBr(CG.passado.de)} a ${dataBr(CG.passado.ate)}` : "");
+  const st = document.createElement("style"); st.textContent = "@page { size: A4 landscape; margin: 10mm; }"; document.head.appendChild(st);
+  document.body.classList.add("imp-carga");
+  const fim = () => { document.body.classList.remove("imp-carga"); st.remove(); window.removeEventListener("afterprint", fim); };
+  window.addEventListener("afterprint", fim); window.print();
+}
+$("#cg-dias").onchange = carregarCargaPrevista;
+$("#cg-per").onchange = () => { $("#cg-x").classList.toggle("hide", $("#cg-per").value !== "x"); if ($("#cg-per").value !== "x") carregarCargaPassado(); };
+$("#cg-s-ok").onclick = carregarCargaPassado; $("#cg-de").onchange = $("#cg-ate").onchange = () => { if ($("#cg-per").value === "x") carregarCargaPassado(); };
+$("#cg-p-csv").onclick = () => { location.href = "/api/carga/prevista.csv?dias=" + $("#cg-dias").value; };
+$("#cg-s-csv").onclick = () => { location.href = "/api/carga/passado.csv?" + cgPeriodo(); };
+$("#cg-p-pdf").onclick = () => imprimirCarga("cg-card-prev", "Agenda prevista");
+$("#cg-s-pdf").onclick = () => imprimirCarga("cg-card-pas", "Relatório de carga de trabalho");
+$("#cg-prev").onclick = (e) => { const c = e.target.closest("[data-cg]"); if (!c) return; const [r, de, ate] = c.dataset.cg.split("|"); verNoCalendario(r, de, ate); };
+
+// ---- v0.8.8 lixeira
+const LX_ROT = { eventos: "compromisso(s)", publicacoes: "publicação(ões)", movimentos: "andamento(s)", anotacoes: "anotação(ões)", processo_partes: "parte(s)" };
+function resumoLixeira(r) { return Object.keys(LX_ROT).filter(k => r && r[k]).map(k => `${r[k]} ${LX_ROT[k]}`).join(", ") || "só o cadastro"; }
+async function carregarLixeira() {
+  let d; try { d = await api("/api/lixeira"); } catch (e) { return; }
+  $("#lx-dias").textContent = d.dias;
+  $("#lx-vazio").classList.toggle("hide", d.itens.length > 0);
+  $("#lx-tab").innerHTML = d.itens.map(x => `<div class="card" style="margin-bottom:10px">
+    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start">
+      <div style="min-width:0"><b>${x.tipo === "processo" ? esc(x.titulo || x.cliente || x.numero) : esc(x.titulo)}</b>
+        <div class="mut">${x.tipo === "processo" ? "Processo" : "Compromisso"}${x.numero ? ` · <span class="num">${esc(x.numero)}</span>` : ""}${x.tipo === "processo" && x.cliente ? " · " + esc(x.cliente) : ""}</div></div>
+      <div class="acoes"><button class="b sm" data-lxr="${x.id}">Restaurar</button><button class="b sm dg" data-lxd="${x.id}">Apagar de vez</button></div>
+    </div>
+    <div class="mut" style="margin-top:6px">Excluído por <b>${esc(x.excluido_por || "—")}</b> em ${fmtUtc(x.excluido_em)} · apaga sozinho em <b>${x.dias_restantes} dia(s)</b><br>Guardado: ${esc(resumoLixeira(x.resumo))}</div></div>`).join("");
+}
+$("#lx-tab").onclick = async (e) => {
+  const r = e.target.closest("[data-lxr]"), d = e.target.closest("[data-lxd]");
+  try {
+    if (r) { await api(`/api/lixeira/${r.dataset.lxr}/restaurar`, "POST", {}); aviso("Restaurado."); carregarLixeira(); carregarLista(); }
+    if (d && await confirmar("Apagar esta cópia de vez? Não há como recuperar depois.", { titulo: "Apagar da lixeira", ok: "Apagar de vez", perigo: true })) { await api(`/api/lixeira/${d.dataset.lxd}`, "DELETE"); carregarLixeira(); }
+  } catch (er) { aviso(er.message); }
+};
+// pergunta ao cadastrar um número que está na lixeira: restaurar ou recadastrar do zero
+function perguntarLixeira(x) {
+  return new Promise(resolve => {
+    const dl = $("#d-lix"), adm = EU && EU.perfil === "admin";
+    $("#dl-txt").textContent = `O processo ${x.numero} foi excluído por ${x.excluido_por || "—"} em ${fmtUtc(x.excluido_em)} e ainda está na lixeira (apaga em ${x.dias_restantes} dia(s)). A cópia guarda: ${resumoLixeira(x.resumo)}.`;
+    $("#dl-obs").textContent = (adm ? "Restaurar devolve tudo como estava. " : "Só o administrador pode restaurar; peça a ele se quiser o processo de volta com o histórico. ") +
+      "Recadastrar do zero cria um cadastro novo, sem os compromissos, anotações, publicações e andamentos antigos (a cópia antiga continua na lixeira até vencer).";
+    $("#dl-rest").classList.toggle("hide", !adm);
+    const fim = (v) => { dl.close(); resolve(v); };
+    $("#dl-rest").onclick = () => fim("restaurar"); $("#dl-novo").onclick = () => fim("recadastrar"); $("#dl-x").onclick = () => fim(null);
+    dl.oncancel = (ev) => { ev.preventDefault(); fim(null); };
+    dl.showModal(); $("#dl-x").focus();
+  });
+}
+async function addProcessos(corpo) {
+  const r = await api("/api/processos", "POST", corpo);
+  if (!r.na_lixeira || !r.na_lixeira.length) return r;
+  const zero = [], rest = [], canc = [];
+  for (const x of r.na_lixeira) {
+    const esc1 = await perguntarLixeira(x);
+    if (esc1 === "restaurar") { try { await api(`/api/lixeira/${x.lixeira_id}/restaurar`, "POST", {}); rest.push(x.numero); } catch (er) { aviso(er.message); canc.push(x.numero); } }
+    else if (esc1 === "recadastrar") zero.push(x.numero); else canc.push(x.numero);
+  }
+  if (zero.length) {
+    const r2 = await api("/api/processos", "POST", Object.assign({}, corpo, { numeros: zero.join("\n"), recadastrar_lixeira: zero }));
+    r.adicionados = r.adicionados.concat(r2.adicionados); r.repetidos = r.repetidos.concat(r2.repetidos); r.invalidos = r.invalidos.concat(r2.invalidos);
+  }
+  const m = [];
+  if (rest.length) m.push(`${rest.length} restaurado(s) da lixeira`);
+  if (canc.length) m.push(`${canc.length} não cadastrado(s): continua(m) na lixeira`);
+  r.restaurados = rest; r.lixeira_msg = m.join("; ");
+  if (rest.length) carregarLista();
+  return r;
+}
 
 // ---- v0.8 painel de gestão
 async function carregarGestao() {
@@ -1950,7 +2127,7 @@ $("#h-rel").onclick = async (e) => {
     return;
   }
   if (b.dataset.vcad) {
-    try { await api("/api/processos", "POST", { numeros: b.dataset.vcad, monitorar: false }); aviso("Processo cadastrado (sem monitoramento diário)."); depoisVinculo(); } catch (er) { aviso(er.message); }
+    try { const r = await addProcessos({ numeros: b.dataset.vcad, monitorar: false }); aviso(r.lixeira_msg || "Processo cadastrado (sem monitoramento diário)."); depoisVinculo(); } catch (er) { aviso(er.message); }
   }
 };
 async function carregarLista() {
@@ -2346,8 +2523,8 @@ $("#pq-res").onclick = async (e) => {
     if (a1) {
       const b = PQ.itens[Number(a1.dataset.pqadd)];
       if (!await confirmar(`Cadastrar o processo ${b.numero_fmt} e passar a consultá-lo todos os dias (DataJud e DJEN)? Depois você pode editar partes, cliente e demais dados.`, { titulo: "Cadastrar no monitor", ok: "Cadastrar" })) return;
-      const r = await api("/api/processos", "POST", { numeros: b.numero_fmt, monitorar: true });
-      aviso(r.adicionados.length ? "Processo cadastrado e na fila de consulta." : r.repetidos.length ? "Esse processo já estava cadastrado." : "Não foi possível cadastrar: " + ((r.invalidos[0] || {}).motivo || ""));
+      const r = await addProcessos({ numeros: b.numero_fmt, monitorar: true });
+      aviso(r.lixeira_msg ? r.lixeira_msg : r.adicionados.length ? "Processo cadastrado e na fila de consulta." : r.repetidos.length ? "Esse processo já estava cadastrado." : "Não foi possível cadastrar: " + ((r.invalidos[0] || {}).motivo || ""));
       PQ.itens.forEach(x => { if (x.numero === b.numero && r.adicionados.length) x.processo_id = -1; });
       carregarLista(); const atual = await api("/api/processos"); const p = atual.find(x => x.numero_limpo === b.numero);
       PQ.itens.forEach(x => { if (p && x.numero === b.numero) x.processo_id = p.id; });
@@ -2459,8 +2636,8 @@ $("#t-oab").onclick = async (e) => {
     if (b.dataset.ove) verDescobertos(b.dataset.ove);
     if (b.dataset.oc) { await api(`/api/oabs/${b.dataset.oc}/consultar`, "POST", {}); aviso("OAB colocada na fila de consulta."); }
     if (b.dataset.od && await confirmar("Remover este filtro e as publicações guardadas dele? Esta ação não pode ser desfeita.", { titulo: "Remover filtro", ok: "Remover", perigo: true })) { await api(`/api/oabs/${b.dataset.od}`, "DELETE"); carregarOab(); carregarContadorOab(); }
-    if (b.dataset.cad) { const r = await api("/api/processos", "POST", { numeros: cnjMask(b.dataset.cad) });
-      aviso(r.adicionados.length ? "Processo cadastrado; consulta na fila." : (r.repetidos.length ? "Processo já cadastrado." : "Não foi possível cadastrar: " + (r.invalidos[0]?.motivo || "número inválido")));
+    if (b.dataset.cad) { const r = await addProcessos({ numeros: cnjMask(b.dataset.cad) });
+      aviso(r.lixeira_msg ? r.lixeira_msg : r.adicionados.length ? "Processo cadastrado; consulta na fila." : (r.repetidos.length ? "Processo já cadastrado." : "Não foi possível cadastrar: " + (r.invalidos[0]?.motivo || "número inválido")));
       carregarLista(); carregarOab(); }
   } catch (err) { aviso(err.message); }
 };
@@ -2468,11 +2645,11 @@ $("#t-oab").onclick = async (e) => {
 // adicionar
 $("#b-add").onclick = async () => {
   try {
-    const r = await api("/api/processos", "POST", { numeros: $("#a-num").value, apelido: $("#a-apelido").value, cliente: $("#a-cliente").value, pasta: $("#a-pasta").value,
+    const r = await addProcessos({ numeros: $("#a-num").value, apelido: $("#a-apelido").value, cliente: $("#a-cliente").value, pasta: $("#a-pasta").value,
       monitorar: $("#a-mon").checked, motivo: $("#a-motivo").value, motivo_obs: $("#a-mobs").value });
     $("#a-res").innerHTML = `<span class="ok">Adicionados: ${r.adicionados.length}</span> · Já cadastrados: ${r.repetidos.length} · <span class="${r.invalidos.length ? "err" : ""}">Inválidos: ${r.invalidos.length}</span>` +
-      r.invalidos.map(i => `<br><span class="num">${esc(i.numero)}</span> — ${esc(i.motivo)}`).join("");
-    if (r.adicionados.length) { $("#a-num").value = ""; carregarLista(); }
+      r.invalidos.map(i => `<br><span class="num">${esc(i.numero)}</span> — ${esc(i.motivo)}`).join("") + (r.lixeira_msg ? `<br><span class="warn">${esc(r.lixeira_msg)}</span>` : "");
+    if (r.adicionados.length || (r.restaurados || []).length) { $("#a-num").value = ""; carregarLista(); }
   } catch (e) { $("#a-res").innerHTML = `<span class="err">${esc(e.message)}</span>`; }
 };
 
@@ -2511,8 +2688,8 @@ $("#desc-card").onclick = async (e) => {
       const mon = $("#desc-mon").checked;
       if (!await confirmar(`Cadastrar ${nums.length} processo(s)? ` + (mon ? "Todos entram no monitoramento diário (a primeira consulta de cada um vira a base de comparação)."
         : "Eles ficam só no cadastro, sem consulta diária: as publicações chegam pelo filtro de OAB e o programa confere no DJEN se a sua OAB aparece. Depois você marca “Monitorar” nos que quiser acompanhar."))) return;
-      const r = await api("/api/processos", "POST", { numeros: nums.join("\n"), monitorar: mon });
-      aviso(`${r.adicionados.length} cadastrado(s)` + (r.repetidos.length ? `, ${r.repetidos.length} já existiam` : "") + (r.invalidos.length ? `, ${r.invalidos.length} inválido(s)` : "") + ".");
+      const r = await addProcessos({ numeros: nums.join("\n"), monitorar: mon });
+      aviso(`${r.adicionados.length} cadastrado(s)` + (r.lixeira_msg ? `, ${r.lixeira_msg}` : "") + (r.repetidos.length ? `, ${r.repetidos.length} já existiam` : "") + (r.invalidos.length ? `, ${r.invalidos.length} inválido(s)` : "") + ".");
       verDescobertos(DESC.id); carregarLista();
     } catch (er) { aviso(er.message); }
   }
@@ -2525,6 +2702,7 @@ function lerArquivo(f) {
     r.onload = () => { const u = new Uint8Array(r.result); let bin = ""; for (let i = 0; i < u.length; i += 32768) bin += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); ok(btoa(bin)); };
     r.readAsArrayBuffer(f); });
 }
+$("#i-lix").onchange = () => { if (IMP) $("#b-i-ok").textContent = `Cadastrar os ${IMP.novos + ($("#i-lix").checked ? IMP.lixo : 0)} novos`; };
 $("#i-arq").onchange = async () => {
   const f = $("#i-arq").files[0]; IMP = null; $("#i-acoes").classList.add("hide"); if (!f) return;
   $("#i-res").textContent = "Lendo…";
@@ -2535,15 +2713,17 @@ $("#i-arq").onchange = async () => {
     $("#i-res").innerHTML = `<b>${r.encontrados}</b> processo(s) válido(s) no arquivo: <b>${r.novos}</b> novo(s), ${r.repetidos} já cadastrado(s).` +
       (r.colunas.length ? ` Colunas reconhecidas: ${r.colunas.join(", ")}.` : " Nenhuma coluna Cliente/Pasta/Apelido reconhecida.") +
       (r.invalidos_total ? `<br><span class="warn">${r.invalidos_total} número(s) rejeitado(s) (dígito verificador ou tribunal não suportado), ex.: ${r.invalidos.slice(0, 3).map(x => esc(x.numero)).join(", ")}</span>` : "") +
-      (r.amostra.length ? `<br>Exemplos: ${r.amostra.map(esc).join(", ")}` : "");
-    $("#i-acoes").classList.toggle("hide", r.novos === 0);
+      (r.amostra.length ? `<br>Exemplos: ${r.amostra.map(esc).join(", ")}` : "") +
+      (r.na_lixeira ? `<br><span class="warn">${r.na_lixeira} número(s) estão na lixeira (excluídos há menos de 30 dias) e não serão cadastrados, a menos que você marque a opção abaixo. Ex.: ${r.na_lixeira_amostra.map(esc).join(", ")}</span>` : "");
+    IMP.lixo = r.na_lixeira; IMP.novos = r.novos; $("#i-lix").checked = false; $("#i-lix-l").classList.toggle("hide", !r.na_lixeira);
+    $("#i-acoes").classList.toggle("hide", r.novos === 0 && !r.na_lixeira);
     $("#b-i-ok").textContent = `Cadastrar os ${r.novos} novos`;
   } catch (e) { $("#i-res").textContent = ""; aviso(e.message); }
 };
 $("#b-i-ok").onclick = async () => {
   if (!IMP) return;
   try {
-    const r = await api("/api/importar", "POST", { nome: IMP.nome, conteudo_b64: IMP.b64, simular: false, monitorar: $("#i-mon").checked, motivo: $("#i-motivo").value });
+    const r = await api("/api/importar", "POST", { nome: IMP.nome, conteudo_b64: IMP.b64, simular: false, monitorar: $("#i-mon").checked, motivo: $("#i-motivo").value, recadastrar_lixeira: $("#i-lix").checked });
     $("#i-res").innerHTML = `<span class="ok">${r.adicionados} processo(s) cadastrado(s)${r.monitorar ? " e monitorados" : " (sem consulta diária)"}.</span> ` +
       (r.em_varredura ? (r.monitorar ? "A primeira consulta de cada um será feita pela varredura diária, em blocos." : "A conferência da OAB no DJEN será feita aos poucos, pela varredura diária. Marque “Monitorar” nos que quiser acompanhar.") : "");
     $("#i-acoes").classList.add("hide"); $("#i-arq").value = ""; IMP = null; carregarLista();

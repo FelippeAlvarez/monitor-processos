@@ -7,7 +7,7 @@ Este arquivo existe para que qualquer sessão nova (ou pessoa) retome o trabalho
 - Titular (copyright): Felippe Alvarez de Sá. Licença: proprietária (arquivo LICENSE).
 - Onde roda: hoje no PC do titular (`iniciar.bat`, celular na mesma rede: `iniciar-celular.bat`, porta 8765). Plano: computador Windows do escritório, sempre ligado, como servidor único.
 - Repositório: github.com/FelippeAlvarez/monitor-processos (público — por isso nada de dados de clientes aqui).
-- **Versão atual: 0.8.7.1** (arquivo `sobre.json`, campo `versao`; também README e MANUAL).
+- **Versão atual: 0.8.8** (arquivo `sobre.json`, campo `versao`; também README e MANUAL).
 
 ## 2. Como retomar
 1. Ler este arquivo, depois `ROTEIRO.md` (decisões e pendências detalhadas) e a seção final do `MANUAL.md`.
@@ -29,6 +29,8 @@ Este arquivo existe para que qualquer sessão nova (ou pessoa) retome o trabalho
 | `historico.py`, `gestao.py`, `risco.py` | linha do tempo, painel de gestão, risco de penhora |
 | `vinculos.py` | processos relacionados e sugestões de vínculo |
 | `pedidos.py` | pedidos de exclusão com decisão do administrador |
+| `lixeira.py` | lixeira de 30 dias (processos e compromissos; cópia por chaves estrangeiras; restaurar, descartar, expirar) |
+| `carga.py` | carga de trabalho por usuário: agenda prevista e relatório do passado (+ CSV) |
 | `importacao.py`, `partes.py`, `agrupar.py` | planilhas, partes, agrupamento de publicações |
 | `migracao.py`, `restaurar.py`, `saude.py` | exportar/restaurar (migração entre computadores), checagem de saúde e aviso |
 | `iniciar-servidor.bat`, `instalar-inicio-automatico.bat`, `restaurar.bat` | modo servidor no Windows |
@@ -51,12 +53,14 @@ Este arquivo existe para que qualquer sessão nova (ou pessoa) retome o trabalho
 | 30/11/2026 | 0.8.4–0.8.5 | Processos relacionados; sugestões de vínculo e relatório de diagnóstico |
 | 01/12/2026 | 0.8.6 | Modo celular; DJEN e filtros diários por padrão |
 | 09/12/2026 | 0.8.6.1 | Tamanho do texto (A−/A+) e contador "acompanhar" no risco de penhora |
+| 22/12/2026 | 0.8.8 | Lixeira de 30 dias (processos e compromissos; só o administrador restaura; ao cadastrar número que está na lixeira o app pergunta restaurar ou recadastrar do zero); aba "Carga de trabalho": agenda prevista por usuário (7 a 90 dias) e relatório do passado, com CSV e impressão/PDF, cada usuário vendo só a própria carga; LEIA-ME-sem-instalador.txt. Testada só no ambiente de desenvolvimento (397 testes automáticos OK; tela conferida em 1280 e 390 px; impressão só emulada). |
 | 16/12/2026 | 0.8.7.1 | Tela do evento mostra nosso cliente e parte contrária do processo; botão "← Voltar" (e voltar do navegador/Android) restaura a tela, o processo e a rolagem; "Servidor e backup" virou item do menu Administração. Testado só em navegador simulado (Chromium), não em celular real |
 | 16/12/2026 | 0.8.7 | Modo servidor: iniciar-servidor.bat com reinício, tarefa agendada ao entrar no Windows, /saude e aviso por e-mail (backup atrasado, sem consultas, reinício sem aviso), endereços permitidos, arquivo de migração (exportar/restaurar), backup conferido, ícone/manifesto para instalar como app. Scripts .bat e tarefa agendada: não testados em Windows real |
 | 16/12/2026 | 0.8.6.3 | Feriados: cadastro com incluir/editar/excluir gravados na hora, abrangência nacional ou por tribunal, feriados móveis (Carnaval, Cinzas, Sexta Santa, Corpus Christi) a partir de uma data; prazo e risco usam o tribunal do número do processo; correção: o cadastro antigo não tinha botão visível para salvar |
 | 16/12/2026 | 0.8.6.2 | Menu reduzido (6 botões + subabas), botão Apps (3 apps do escritório), envelope de mensagens, pedido de exclusão com decisão do administrador, etiqueta "só cadastro"; testes: números de processo fictícios e datas relativas |
 
 ## 5. Decisões registradas
+- 22/12/2026 — v0.8.8 aprovada pelo titular: "4b e 4d, mais a agenda prevista e o relatório do passado" (editor de URLs dos Apps e vigia externo ficam de fora por ora). Quem vê a carga da equipe: "b" = cada usuário vê a própria carga e o administrador vê todas. Relatório do passado: exportação "os dois" (CSV e PDF). Lixeira: "sim" (processos e compromissos; restauração só pelo administrador); "ao tentarem recadastrar processo que está na lixeira, ao invés de recadastrar automaticamente o app deve alegar disso e perguntar se restaura ou recadastra (sem as informações vinculadas ao cadastro anterior que foi pra lixeira)".
 - 17/12/2026 — Servidor na nuvem x PC local: titular perguntou se poderia usar nuvem/pasta do Dropbox. Esclarecido: Dropbox só serve para backup (banco não deve rodar dentro de pasta sincronizada); VPS é possível, mas não testado (Linux, acesso do DataJud/DJEN a partir de datacenter) e exige a segurança da v0.9. Decidiu: "A" = seguir com o PC local e concluir o teste pendente; nuvem fica para depois, se necessário.
 - 16/12/2026 — Pedido do titular: a tela do evento "precisa mostrar as partes do processo" (decidiu: sem advogados); "não temos como simplesmente voltar para tela anterior" (decidiu: sim, botão Voltar + voltar do navegador/Android); backup "não achei" (decidiu: item próprio "Servidor e backup" no menu Administração).
 - 16/12/2026 — Feriados: "Posso incluir carnaval e outros feriados manualmente… não tem botão para salvar… também precisamos da opção de editar e excluir"; "a inclusão de feriado ser nacional ou atingir um ou mais tribunais, mas não todos"; campo para Carnaval/Páscoa/Corpus Christi em que uma data calcula as outras; "Só há prazos quando o expediente é completo. Quarta de Cinzas entra sempre como feriado para contagem de prazos".
@@ -68,11 +72,12 @@ Este arquivo existe para que qualquer sessão nova (ou pessoa) retome o trabalho
 - 16/12/2026 — Exclusão: remoção sem arquivamento, com confirmação; se feita por quem não é admin, fica pendente; admin é avisado ao entrar e pode confirmar, recusar ou aguardar.
 - 16/12/2026 — Envelope (só desenho, título "mensagens"): pedidos pendentes e novos andamentos.
 - Anteriores: vínculos só por ação humana; alerta só do apenso/recurso para o principal; nada de risco de penhora por família; sem instalador .exe.
-- Recusas: sem lixeira de 30 dias por enquanto (adiada); sem edição dos endereços dos Apps na tela (adiada).
+- Recusas: ~~sem lixeira de 30 dias por enquanto~~ (feita na v0.8.8, a pedido de 22/12/2026); sem edição dos endereços dos Apps na tela (adiada); vigia externo da página /saude (adiado até a decisão do acesso remoto).
 - 16/12/2026 — Servidor: "Iremos gerar o teste em um computador que não será o servidor definitivo… De qualquer modo, temos que ter como mudar o servidor, caso haja troca do PC". Logo a v0.8.7 deve incluir mudança de servidor (exportar e restaurar dados e configuração de forma guiada).
 - 16/12/2026 — Repositório: "Processos judiciais são públicos como regra. Só quando estão em segredo de justiça que passam a ser sigilosos… Mantenha o repositório público por enquanto." Decisão do titular; os números antigos ficam no histórico do Git. Ressalva registrada: processos em segredo de justiça, nomes de clientes e dados de acesso nunca devem entrar no repositório.
 
 ## 6. Pendências do usuário
+000. Testar a v0.8.8 (lixeira: excluir e restaurar; recadastrar número da lixeira; aba Carga de trabalho; CSV e impressão em PDF) com dados reais, além do teste abaixo.
 00. Testar a v0.8.7 no PC de teste: iniciar-servidor.bat, endereço no celular, instalar-inicio-automatico.bat + reiniciar o PC, backup no Dropbox, exportar e restaurar; dizer o que falhou.
 0. Conferir o ato do TJRJ (e dos demais tribunais usados) sobre Carnaval, Cinzas, Sexta Santa e Corpus Christi de 2027 antes de confiar nos prazos; programa não sabe os atos. Sexta Santa e Corpus Christi vêm marcados por padrão no cadastro móvel (podem ser desmarcados).
 1. (resolvida em 16/12: plano da v0.8.7 aprovado.)
@@ -89,4 +94,5 @@ Este arquivo existe para que qualquer sessão nova (ou pessoa) retome o trabalho
 2. Piloto de 1–2 semanas.
 3. v0.9 — segurança: 2FA, limite de tentativas.
 4. Leads, em fases, só após backup: L1 ficha/contatos/origem/casos/linha do tempo/funil; L2 propostas e checklist de documentos (caminho do Dropbox, não arquivos); L3 virar cliente e ligar ao processo pelo CNJ; L4 lembretes de retorno. Exige tabela `clientes`, botão "restringir", texto de privacidade/LGPD atualizado, detecção de duplicados.
-5. Opcionais: editor dos endereços dos Apps; lixeira de 30 dias.
+5. Opcionais: editor dos endereços dos Apps; vigia externo de /saude ("sinal de vida" a um serviço de terceiros; pesquisar termos e preços só com autorização).
+6. Possível: guardar o histórico de quem era o responsável de cada compromisso (hoje o relatório usa o dono atual).
