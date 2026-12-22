@@ -31,7 +31,8 @@ Registro mantido para retomar o projeto sem perder o contexto. Última atualiza�
 2. v0.8.7 — servidor: tarefa agendada ao iniciar o Windows, página de saúde e aviso por e-mail, backup diário, lista de Hosts permitidos, cookie Secure com HTTPS, ícone/instalação como app (PWA), instruções passo a passo.
 3. Piloto de 1 a 2 semanas com a equipe.
 4. v0.9 — segurança: 2FA, limite de tentativas de login, cookies seguros.
-5. Depois do piloto (nenhuma decisão tomada): correções da aba Risco de penhora, CPF/CNPJ por cliente na penhora, sugestão de retirada por encerramento, regra "cliente sempre exequente", portal do cliente, IA local.
+5. Proposta (depois do piloto e da v0.9): Conector de leitura para o Claude (proposta de 22/12/2026, só para o administrador): pequeno conector (MCP) com token próprio, somente leitura (ex.: publicações novas, carga da equipe, vencimentos, resumo de processo). Só depois do piloto e da v0.9 (exige token e acesso seguro). Escrita (criar/alterar compromisso) só com confirmação do administrador e registro na auditoria; nunca excluir. Limitar o escopo por causa do sigilo/LGPD (dados de clientes vão ao Claude). Não testado/não iniciado.
+6. Depois do piloto (nenhuma decisão tomada): correções da aba Risco de penhora, CPF/CNPJ por cliente na penhora, sugestão de retirada por encerramento, regra "cliente sempre exequente", portal do cliente, IA local.
 
 ## Em aberto
 - Qual computador será o servidor; acesso remoto (recomendação: Tailscale; preços/limites e HTTPS no plano gratuito a confirmar na página oficial).
