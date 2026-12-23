@@ -143,13 +143,17 @@
   .cal-dia .fn { font-size:calc(12px * var(--e)); color:var(--warn); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .ev { display:block; margin-top:2px; padding:1px 5px; border-radius:4px; font-size:calc(13px * var(--e)); line-height:1.35; border-left:4px solid var(--c,var(--ac)); background:color-mix(in srgb,var(--c,var(--ac)) 14%,var(--card)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; }
   .ev.atr { border-left-color:var(--err); background:color-mix(in srgb,var(--err) 16%,var(--card)); color:var(--err); font-weight:600; }
-  .ev.concluido { opacity:.55; text-decoration:line-through; }
+  .ev.concluido { opacity:.7; text-decoration:line-through; border-left-color:var(--ok); background:color-mix(in srgb,var(--ok) 12%,var(--card)); }
+  .ev.concluido::before { content:"✔ "; text-decoration:none; display:inline-block; color:var(--ok); font-weight:700; }
   .ev.cancelado { opacity:.45; text-decoration:line-through; font-style:italic; }
   .cal-mais { font-size:calc(12px * var(--e)); color:var(--mut); margin-top:2px; }
   .cal-lista .dia { margin:14px 0 4px; font-weight:600; }
   .cal-lista .dia.atr { color:var(--err); }
   .cal-lista .it { display:flex; gap:10px; align-items:baseline; padding:6px 8px; border:1px solid var(--bd); border-left:5px solid var(--c,var(--ac)); border-radius:6px; margin-bottom:4px; cursor:pointer; background:var(--card); }
-  .cal-lista .it.concluido, .cal-lista .it.cancelado { opacity:.6; }
+  .cal-lista .it.concluido, .cal-lista .it.cancelado { opacity:.7; }
+  .cal-lista .it.concluido { border-left-color:var(--ok); background:color-mix(in srgb,var(--ok) 10%,var(--card)); }
+  .cal-lista .it.concluido .t > b { text-decoration:line-through; }
+  .cal-lista .it.concluido .st.ok { background:var(--ok); color:#fff; font-weight:700; }
   .cal-lista .it .h { min-width:48px; color:var(--mut); }
   .cal-lista .it .t { flex:1; min-width:0; }
   .tp-pt { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; background:var(--c); }
@@ -420,9 +424,15 @@
   <label for="ev-desc" style="margin-top:8px">Teor / descrição (explicação da tarefa)</label><textarea id="ev-desc" rows="4" style="width:100%" maxlength="4000"></textarea>
   <div id="ev-calc" class="card hide" style="margin-top:10px;padding:8px 10px"></div>
   <input type="hidden" id="ev-calculo">
+  <fieldset id="ev-vis" style="margin-top:10px;border:1px solid var(--bd);border-radius:var(--rad);padding:6px 10px"><legend class="mut">Quem enxerga esta tarefa</legend>
+    <label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" id="ev-vis-todos" style="width:auto"> Todos os usuários</label>
+    <div id="ev-vis-pessoas" class="lemb"></div>
+    <p class="mut" style="margin:4px 0 0">Além do responsável e do administrador (que sempre enxergam). Quem recebe a tarefa assim só a consulta; quem altera é o responsável, quem criou ou o administrador.</p>
+  </fieldset>
   <label style="margin-top:8px">Lembretes (dias antes da data)</label>
   <div class="lemb" id="ev-lemb"></div>
   <p class="mut" id="ev-aviso-lemb" style="margin:4px 0 0">Os lembretes saem no resumo diário por e-mail (configurado em Configurações) e como alarme no arquivo .ics. O e-mail só é enviado com o computador ligado e o Monitor aberto.</p>
+  <p class="mut hide" id="ev-ro" style="margin:8px 0 0"><b>Somente consulta:</b> esta tarefa foi aberta a você por outra pessoa; quem altera é o responsável, quem a criou ou o administrador.</p>
   <p class="mut hide" id="ev-situacao" style="margin:8px 0 0"></p>
   <details id="ev-logbox" class="hide" style="margin-top:8px"><summary class="mut">Histórico do evento</summary><div id="ev-log" class="mut" style="font-size:calc(13px * var(--e))"></div></details>
   <div class="acoes" style="margin-top:14px">
@@ -641,7 +651,7 @@ Esta ferramenta é apenas apoio: <b>não substitui a conferência no tribunal, a
     <button class="b sec" id="cal-ics" type="button" title="Baixa os eventos filtrados para abrir no Outlook, Google Agenda ou celular">Exportar .ics</button>
     <button class="b sec so-adm" id="cal-tipos" type="button">Tipos de evento</button>
   </div>
-  <p class="mut so-comum" style="margin:0 0 8px">Aqui aparecem só as tarefas que o administrador passou para você (e as que você mesmo criar).</p>
+  <p class="mut so-comum" style="margin:0 0 8px">Aqui aparecem as tarefas que o administrador passou para você, as que você criou e as que foram abertas a você ou a todos. Tarefas concluídas continuam aqui, riscadas.</p>
   <button class="b sec sm so-cel" id="cal-ftoggle" type="button" aria-expanded="false" style="margin-bottom:8px">Filtros ▾</button>
   <div class="cal-bar" id="cal-filtros">
     <div><label for="cal-f-proc">Processo</label><input id="cal-f-proc" list="dl-proc" placeholder="número, apelido ou cliente" autocomplete="off"></div>
@@ -1220,6 +1230,7 @@ async function prepararAgenda() {
   const opts = CAL.eq.filter(u => u.ativo !== 0 && u.ativo !== false).map(u => `<option value="${u.id}">${esc(u.nome)}</option>`).join("");
   $("#cal-f-resp").innerHTML = '<option value="">Toda a equipe</option><option value="sem">(sem responsável)</option>' + opts;
   $("#ev-resp").innerHTML = '<option value="">(sem responsável)</option>' + opts;
+  $("#ev-vis-pessoas").innerHTML = CAL.eq.filter(u => u.ativo !== 0 && u.ativo !== false).map(u => `<label><input type="checkbox" value="${u.id}">${esc(u.nome)}</label>`).join("");
   $("#ev-lemb").innerHTML = LEMB_OPC.map(n => `<label><input type="checkbox" value="${n}">${n === 0 ? "no dia" : n + (n === 1 ? " dia" : " dias")}</label>`).join("");
   desenharTiposFiltro(); CAL.pronto = true;
 }
@@ -1396,7 +1407,7 @@ async function abrirEvento(id, pre = {}) {
   await prepararAgenda(); atualizarDatalist();
   let e = null;
   if (id) { try { e = await api("/api/eventos/" + id); } catch (er) { aviso(er.message); return; } }
-  const ro = !!e && e.situacao !== "aberto";
+  const ro = !!e && e.pode_mexer === false;   // v0.8.9.1: concluída/cancelada continua editável; só é leitura para quem recebeu a tarefa apenas para consulta
   $("#ev-tit").textContent = e ? "Evento" : "Novo evento";
   $("#ev-id").value = e ? e.id : ""; $("#ev-versao").value = e ? e.versao : "";
   $("#ev-titulo").value = e ? e.titulo : (pre.titulo || ""); $("#ev-desc").value = e ? e.descricao : (pre.descricao || "");
@@ -1415,9 +1426,13 @@ async function abrirEvento(id, pre = {}) {
   if (e && e.situacao !== "aberto") sit.innerHTML = `<b class="${e.situacao === "concluido" ? "ok" : "warn"}">${e.situacao === "concluido" ? "Concluído" : "Cancelado"}</b>${e.concluido_por ? " por " + esc(e.concluido_por) : ""}${e.concluido_em ? " em " + fmtUtc(e.concluido_em) : ""}${e.conclusao_obs ? " — " + esc(e.conclusao_obs) : ""}. Reabra para editar.`;
   document.querySelectorAll("#d-evento input:not([type=hidden]), #d-evento select, #d-evento textarea").forEach(x => x.disabled = ro);
   $("#ev-salvar").classList.toggle("hide", ro);
-  $("#ev-concluir").classList.toggle("hide", !e || e.situacao !== "aberto"); $("#ev-cancelar").classList.toggle("hide", !e || e.situacao !== "aberto");
-  $("#ev-reabrir").classList.toggle("hide", !e || e.situacao === "aberto");
-  $("#ev-excluir").classList.toggle("hide", !e || !(EU.perfil === "admin" || e.criado_por === EU.nome));
+  $("#ev-ro").classList.toggle("hide", !ro);
+  $("#ev-vis-todos").checked = !!(e && e.visivel_todos);
+  const vp = new Set((e ? e.visivel_para || [] : (pre.visivel_para || [])).map(x => Number(x.id || x)));
+  document.querySelectorAll("#ev-vis-pessoas input").forEach(c => { c.checked = vp.has(Number(c.value)); });
+  $("#ev-concluir").classList.toggle("hide", ro || !e || e.situacao !== "aberto"); $("#ev-cancelar").classList.toggle("hide", ro || !e || e.situacao !== "aberto");
+  $("#ev-reabrir").classList.toggle("hide", ro || !e || e.situacao === "aberto");
+  $("#ev-excluir").classList.toggle("hide", !e || ro);
   const lb = $("#ev-logbox"); lb.classList.toggle("hide", !e); lb.open = false;
   $("#ev-log").innerHTML = e ? (e.log || []).map(l => `<div>${fmtUtc(l.quando)} — <b>${esc(l.por)}</b>: ${esc(l.acao)}${l.detalhe ? " (" + esc(l.detalhe) + ")" : ""}</div>`).join("") + `<div>Criado por ${esc(e.criado_por || "?")}.</div>` : "";
   dEv.showModal(); if (!ro) $("#ev-titulo").focus();
@@ -1431,7 +1446,8 @@ $("#ev-salvar").onclick = async () => {
   const txt = $("#ev-proc").value.trim(), pr = procPorRotulo(txt);
   if (txt && !pr) { aviso("Processo não encontrado na lista: escolha uma das opções sugeridas ou deixe o campo vazio."); return; }
   const corpo = { titulo: $("#ev-titulo").value, tipo_id: Number($("#ev-tipo").value), data: $("#ev-data").value, hora: $("#ev-hora").value, local: $("#ev-local").value,
-    descricao: $("#ev-desc").value, processo_id: pr ? pr.id : null, lembretes: lembMarcados() };
+    descricao: $("#ev-desc").value, processo_id: pr ? pr.id : null, lembretes: lembMarcados(),
+    visivel_todos: $("#ev-vis-todos").checked, visivel_para: [...document.querySelectorAll("#ev-vis-pessoas input:checked")].map(c => Number(c.value)) };
   if (document.body.classList.contains("adm")) corpo.responsavel_id = $("#ev-resp").value ? Number($("#ev-resp").value) : null;   // v0.8.9: só o administrador passa a tarefa a alguém
   if (!$("#ev-id").value && $("#ev-calculo").value) corpo.calculo = JSON.parse($("#ev-calculo").value);
   const id = $("#ev-id").value;

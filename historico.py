@@ -9,6 +9,7 @@ eventos da agenda e anotações internas.
 import datetime as dt
 import re
 
+import agenda
 from agenda import ConflitoVersao, ErroAgenda, agora
 
 SCHEMA_HIST = """
@@ -105,8 +106,8 @@ def linha(b, pid, fontes=None, de=None, ate=None, q="", antes=None, limite=40, s
     if "evento" in fontes:
         for e in b._linhas("SELECT e.*, t.nome AS tipo_nome, t.cor AS tipo_cor, "
                            "(SELECT u.nome FROM usuarios u WHERE u.id=e.responsavel_id) AS responsavel_nome "
-                           "FROM eventos e JOIN tipos_evento t ON t.id=e.tipo_id WHERE e.processo_id=?" + ("" if somente is None else " AND e.responsavel_id=?"),
-                           (pid,) if somente is None else (pid, int(somente))):
+                           "FROM eventos e JOIN tipos_evento t ON t.id=e.tipo_id WHERE e.processo_id=?" + ("" if somente is None else " AND " + agenda.vis_sql(somente)[0]),
+                           (pid,) if somente is None else (pid, *agenda.vis_sql(somente)[1])):
             quando = e["data"] + "T" + ((e["hora"] or "00:00") + ":00")
             if _dentro(quando, de, ate) and _tem(q, e["titulo"], e["descricao"], e["local"]):
                 itens.append({"fonte": "evento", "id": e["id"], "quando": quando, "titulo": e["titulo"], "texto": (e["descricao"] or "")[:TEXTO_MAX],
@@ -138,7 +139,7 @@ def contagens(b, pid, somente=None):
         return {"andamento": c("SELECT COUNT(*) FROM movimentos WHERE processo_id=?"),
                 "publicacao": c("SELECT COUNT(DISTINCT grupo) FROM publicacoes WHERE processo_id=?"),
                 "evento": (c("SELECT COUNT(*) FROM eventos WHERE processo_id=?") if somente is None else
-                   b.conn.execute("SELECT COUNT(*) FROM eventos WHERE processo_id=? AND responsavel_id=?", (pid, int(somente))).fetchone()[0]),
+                   b.conn.execute("SELECT COUNT(*) FROM eventos e WHERE e.processo_id=? AND " + agenda.vis_sql(somente)[0], (pid, *agenda.vis_sql(somente)[1])).fetchone()[0]),
                 "anotacao": c("SELECT COUNT(*) FROM anotacoes WHERE processo_id=?")}
 
 

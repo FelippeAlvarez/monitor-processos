@@ -245,6 +245,9 @@ def r_eventos_ics(h):
 
 def r_evento_get(h, eid):
     e = agenda.obter(CTX.banco, int(eid), somente=_somente(h))
+    if e:
+        e["pode_mexer"] = _pode_mexer(h, e)
+        e["pode_excluir"] = e["pode_mexer"]
     h.json(e) if e else h.json({"erro": "Evento não encontrado."}, 404)
 
 
@@ -321,11 +324,28 @@ def r_evento_add(h):
     h.json({"ok": True, "id": eid})
 
 
+def _pode_mexer(h, e):
+    """v0.8.9.1: editar/concluir/reabrir/cancelar: administrador, o responsável ou quem criou. Quem só recebeu a tarefa como 'visível' apenas lê."""
+    return h.usuario["perfil"] == "admin" or e.get("responsavel_id") == h.usuario["id"] or e.get("criado_por") == h.usuario["nome"]
+
+
+def _checar_mexer(h, eid):
+    """None se pode; senão a resposta de erro já enviada."""
+    e = agenda.obter(CTX.banco, int(eid), somente=_somente(h))
+    if not e:
+        h.json({"erro": "Evento não encontrado."}, 404)
+        return e
+    if not _pode_mexer(h, e):
+        h.json({"erro": "Esta tarefa foi compartilhada com você só para consulta. Quem pode alterá-la é o responsável, quem a criou ou o administrador."}, 403)
+        return False
+    return None
+
+
 def r_evento_edit(h, eid):
     c = h.corpo()
     if _somente(h) is not None:
-        if not agenda.obter(CTX.banco, int(eid), somente=_somente(h)):
-            return h.json({"erro": "Evento não encontrado."}, 404)
+        if _checar_mexer(h, eid) is not None:
+            return
         if "responsavel_id" in c:
             if c["responsavel_id"] not in (_somente(h), str(_somente(h))):
                 return h.json({"erro": "Só o administrador passa tarefa para outra pessoa."}, 403)
@@ -339,8 +359,8 @@ def r_evento_edit(h, eid):
 
 def r_evento_situacao(h, eid):
     c = h.corpo()
-    if _somente(h) is not None and not agenda.obter(CTX.banco, int(eid), somente=_somente(h)):
-        return h.json({"erro": "Evento não encontrado."}, 404)
+    if _somente(h) is not None and _checar_mexer(h, eid) is not None:
+        return
     try:
         agenda.mudar_situacao(CTX.banco, int(eid), c.get("situacao"), h.usuario["nome"], c.get("obs"))
     except agenda.ErroAgenda as e:
@@ -354,8 +374,8 @@ def r_evento_del(h, eid):
     e = agenda.obter(CTX.banco, int(eid), somente=_somente(h))
     if not e:
         return h.json({"erro": "Evento não encontrado."}, 404)
-    if h.usuario["perfil"] != "admin" and e["criado_por"] != h.usuario["nome"]:
-        return h.json({"erro": "Só o administrador ou quem criou o evento pode excluí-lo. Você pode cancelá-lo."}, 403)
+    if h.usuario["perfil"] != "admin" and e["criado_por"] != h.usuario["nome"] and e.get("responsavel_id") != h.usuario["id"]:
+        return h.json({"erro": "Só o administrador, o responsável ou quem criou o evento pode excluí-lo. Você pode cancelá-lo."}, 403)
     agenda.excluir(CTX.banco, int(eid), h.usuario["nome"])
     h.auditar("evento_excluido", f"#{eid} {e['titulo'][:60]} ({e['data']}, {e['tipo_nome']})")
     h.json({"ok": True})

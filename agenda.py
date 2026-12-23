@@ -55,6 +55,22 @@ CREATE TABLE IF NOT EXISTS eventos_log(
 CREATE INDEX IF NOT EXISTS ix_evlog ON eventos_log(evento_id, id);
 """
 
+# v0.8.9.1: tarefa visível também para outras pessoas (além do responsável) ou para todos
+SCHEMA_VISIVEL = """
+CREATE TABLE IF NOT EXISTS evento_visivel(
+  evento_id INTEGER NOT NULL REFERENCES eventos(id) ON DELETE CASCADE,
+  usuario_id INTEGER NOT NULL,
+  PRIMARY KEY(evento_id, usuario_id)
+);
+"""
+
+
+def vis_sql(uid):
+    """Trecho SQL (sobre o alias `e`) + argumentos: o que o usuário comum enxerga — as dele, as compartilhadas com ele e as abertas a todos."""
+    return ("(e.responsavel_id=? OR e.visivel_todos=1 OR EXISTS(SELECT 1 FROM evento_visivel v WHERE v.evento_id=e.id AND v.usuario_id=?))",
+            [int(uid), int(uid)])
+
+
 TIPOS_PADRAO = (("Audiência", "#7a3fb0"), ("Prazo fatal", "#b3261e"), ("Prazo interno", "#c98a1b"),
                 ("Diligência / tarefa", "#2a6fb0"), ("Perícia", "#0f7b6c"), ("Reunião / atendimento", "#5b6578"), ("Outro", "#8a8f98"))
 SITUACOES = ("aberto", "concluido", "cancelado")
@@ -100,6 +116,9 @@ def migrar(b):
     b.conn.executescript(SCHEMA_AGENDA)
     if "calculo" not in [r[1] for r in b.conn.execute("PRAGMA table_info(eventos)").fetchall()]:
         b.conn.execute("ALTER TABLE eventos ADD COLUMN calculo TEXT NOT NULL DEFAULT ''")
+    if "visivel_todos" not in [r[1] for r in b.conn.execute("PRAGMA table_info(eventos)").fetchall()]:
+        b.conn.execute("ALTER TABLE eventos ADD COLUMN visivel_todos INTEGER NOT NULL DEFAULT 0")
+    b.conn.executescript(SCHEMA_VISIVEL)
     b.conn.executescript(SCHEMA_LEMB)
     if not b.conn.execute("SELECT 1 FROM tipos_evento LIMIT 1").fetchone():
         for i, (nome, cor) in enumerate(TIPOS_PADRAO):
@@ -243,6 +262,22 @@ def validar(b, c, auth=None, completo=True):
             if not u or not u.get("ativo"):
                 raise ErroAgenda("Responsável inexistente ou desativado.")
             r["responsavel_id"] = rid
+    if completo or "visivel_todos" in c:
+        r["visivel_todos"] = 1 if c.get("visivel_todos") else 0
+    if "visivel_para" in c or completo:
+        raw = c.get("visivel_para") or []
+        if not isinstance(raw, list) or len(raw) > 50:
+            raise ErroAgenda("Lista de pessoas inválida.")
+        ids = set()
+        for x in raw:
+            try:
+                u = auth.obter(int(x)) if auth else {"ativo": True}
+            except (TypeError, ValueError):
+                raise ErroAgenda("Pessoa inválida na lista de visibilidade.")
+            if not u or not u.get("ativo"):
+                raise ErroAgenda("Pessoa inexistente ou desativada na lista de visibilidade.")
+            ids.add(int(x))
+        r["_visivel_para"] = sorted(ids)
     if completo or "lembretes" in c:
         raw = c.get("lembretes", LEMBRETES_PADRAO)
         if not isinstance(raw, list):
@@ -292,17 +327,19 @@ def criar(b, c, por, auth=None, origem=""):
             raise ErroAgenda("Este tipo de evento está desativado.")
         cur = b.conn.execute(
             "INSERT INTO eventos(processo_id,tipo_id,titulo,descricao,data,hora,local,responsavel_id,lembretes,origem,"
-            "criado_por,criado_em,atualizado_por,atualizado_em,calculo) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "criado_por,criado_em,atualizado_por,atualizado_em,calculo,visivel_todos) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (v["processo_id"], v["tipo_id"], v["titulo"], v["descricao"], v["data"], v["hora"], v["local"], v["responsavel_id"],
-             v["lembretes"], origem or ("prazo_calculado" if v["calculo"] else ""), por, agora(), por, agora(), v["calculo"]))
+             v["lembretes"], origem or ("prazo_calculado" if v["calculo"] else ""), por, agora(), por, agora(), v["calculo"], v["visivel_todos"]))
         eid = cur.lastrowid
+        for u in v.get("_visivel_para", []):
+            b.conn.execute("INSERT OR IGNORE INTO evento_visivel(evento_id,usuario_id) VALUES(?,?)", (eid, u))
         _log(b, eid, por, "criado", f"{v['titulo']} — {v['data']}" + (" (prazo calculado pelo programa; data confirmada pelo usuário)" if v["calculo"] else ""))
         b.conn.commit()
         return eid
 
 
 _ROT = {"titulo": "título", "descricao": "teor", "data": "data", "hora": "hora", "local": "local", "tipo_id": "tipo",
-        "processo_id": "processo", "responsavel_id": "responsável", "lembretes": "lembretes", "calculo": "cálculo"}
+        "processo_id": "processo", "responsavel_id": "responsável", "visivel_todos": "visível para todos", "lembretes": "lembretes", "calculo": "cálculo"}
 
 
 def editar(b, eid, c, por, auth=None):
@@ -322,12 +359,22 @@ def editar(b, eid, c, por, auth=None):
         ativo = v.pop("_tipo_ativo", True)
         if "tipo_id" in v and v["tipo_id"] != antigo["tipo_id"] and not ativo:
             raise ErroAgenda("Este tipo de evento está desativado.")
+        novos_vis = v.pop("_visivel_para", None)
         mudou = {k: x for k, x in v.items() if antigo[k] != x}
-        if not mudou:
+        atuais = sorted(r[0] for r in b.conn.execute("SELECT usuario_id FROM evento_visivel WHERE evento_id=?", (eid,)).fetchall())
+        vis_mudou = novos_vis is not None and novos_vis != atuais
+        if not mudou and not vis_mudou:
             return antigo["versao"]
-        sets = ", ".join(f"{k}=?" for k in mudou)
-        b.conn.execute(f"UPDATE eventos SET {sets}, versao=versao+1, atualizado_por=?, atualizado_em=? WHERE id=?",
-                       (*mudou.values(), por, agora(), eid))
+        if vis_mudou:
+            b.conn.execute("DELETE FROM evento_visivel WHERE evento_id=?", (eid,))
+            for u in novos_vis:
+                b.conn.execute("INSERT OR IGNORE INTO evento_visivel(evento_id,usuario_id) VALUES(?,?)", (eid, u))
+        if mudou:
+            sets = ", ".join(f"{k}=?" for k in mudou)
+            b.conn.execute(f"UPDATE eventos SET {sets}, versao=versao+1, atualizado_por=?, atualizado_em=? WHERE id=?",
+                           (*mudou.values(), por, agora(), eid))
+        else:
+            b.conn.execute("UPDATE eventos SET versao=versao+1, atualizado_por=?, atualizado_em=? WHERE id=?", (por, agora(), eid))
         det = []
         for k, novo in mudou.items():
             if k == "descricao":
@@ -337,13 +384,19 @@ def editar(b, eid, c, por, auth=None):
                 det.append(f"tipo: {nome(antigo['tipo_id'])} → {nome(novo)}")
             elif k == "calculo":
                 det.append("memória de cálculo atualizada")
-            elif k in ("responsavel_id", "processo_id"):
+            elif k in ("responsavel_id", "processo_id", "visivel_todos"):
                 det.append(f"{_ROT[k]} alterado")
             else:
                 det.append(f"{_ROT[k]}: {antigo[k] or '—'} → {novo or '—'}")
+        if vis_mudou:
+            det.append("visível para: " + (", ".join(str(n) for n in _nomes_usuarios(b, novos_vis)) or "ninguém além do responsável"))
         _log(b, eid, por, "editado", "; ".join(det))
         b.conn.commit()
         return antigo["versao"] + 1
+
+
+def _nomes_usuarios(b, ids):
+    return [n for n in (_nome_de(b, i) for i in ids) if n]
 
 
 def mudar_situacao(b, eid, situacao, por, obs=""):
@@ -396,15 +449,38 @@ def _enriquecer(linhas, hoje):
     return linhas
 
 
+def _nome_de(b, uid):
+    r = b.conn.execute("SELECT nome FROM usuarios WHERE id=?", (int(uid),)).fetchone()
+    return r[0] if r else ""
+
+
+def _anexar_visiveis(b, linhas):
+    """Põe em cada evento `visivel_para` (lista de {id,nome}); `visivel_todos` já vem da tabela."""
+    if not linhas:
+        return linhas
+    ids = [e["id"] for e in linhas]
+    por = {}
+    for i in range(0, len(ids), 500):
+        lote = ids[i:i + 500]
+        for r in b.conn.execute("SELECT v.evento_id, v.usuario_id, u.nome FROM evento_visivel v LEFT JOIN usuarios u ON u.id=v.usuario_id "
+                                f"WHERE v.evento_id IN ({','.join('?' * len(lote))}) ORDER BY u.nome", lote).fetchall():
+            por.setdefault(r[0], []).append({"id": r[1], "nome": r[2] or "?"})
+    for e in linhas:
+        e["visivel_para"] = por.get(e["id"], [])
+        e["visivel_todos"] = bool(e.get("visivel_todos"))
+    return linhas
+
+
 def obter(b, eid, hoje=None, somente=None):
     """somente: id de usuário; se dado, só devolve o evento se ele for o responsável (v0.8.9: usuário comum só vê as suas tarefas)."""
     hoje = hoje or dt.date.today().isoformat()
     r = b._linhas(_SEL.format(resp=_nome_resp(b)) + "WHERE e.id=?", (eid,))
     if not r:
         return None
-    if somente is not None and r[0].get("responsavel_id") != int(somente):
+    if somente is not None and r[0].get("responsavel_id") != int(somente) and not r[0].get("visivel_todos") and not b.conn.execute(
+            "SELECT 1 FROM evento_visivel WHERE evento_id=? AND usuario_id=?", (eid, int(somente))).fetchone():
         return None
-    e = _enriquecer(r, hoje)[0]
+    e = _anexar_visiveis(b, _enriquecer(r, hoje))[0]
     e["log"] = b._linhas("SELECT quando, por, acao, detalhe FROM eventos_log WHERE evento_id=? ORDER BY id DESC", (eid,))
     return e
 
@@ -414,8 +490,9 @@ def listar(b, de=None, ate=None, processo=None, tipos=None, resps=None, situacao
     hoje = hoje or dt.date.today().isoformat()
     onde, args = ["1=1"], []
     if somente is not None:
-        onde.append("e.responsavel_id=?")
-        args.append(int(somente))
+        t, a = vis_sql(somente)
+        onde.append(t)
+        args += a
     if de:
         onde.append("e.data>=?")
         args.append(_data(de, "Data inicial"))
@@ -447,7 +524,7 @@ def listar(b, de=None, ate=None, processo=None, tipos=None, resps=None, situacao
         onde.append("(e.titulo LIKE ? OR e.descricao LIKE ? OR p.numero LIKE ? OR p.apelido LIKE ? OR p.cliente LIKE ?)")
         args += [f"%{q}%"] * 5
     sql = _SEL.format(resp=_nome_resp(b)) + "WHERE " + " AND ".join(onde) + " ORDER BY e.data, e.hora='' , e.hora, e.id LIMIT ?"
-    return _enriquecer(b._linhas(sql, (*args, int(limite))), hoje)
+    return _anexar_visiveis(b, _enriquecer(b._linhas(sql, (*args, int(limite))), hoje))
 
 
 def resumo(b, hoje=None, resp=None, cliente=None):
@@ -479,8 +556,8 @@ def resumo(b, hoje=None, resp=None, cliente=None):
 def contagem(b, hoje=None, somente=None):
     """Selo da aba Calendário: eventos abertos vencidos e de hoje (todos os responsáveis, ou só `somente`)."""
     hoje = hoje or dt.date.today().isoformat()
-    ext, args = ("", ()) if somente is None else (" AND responsavel_id=?", (int(somente),))
-    r = b.conn.execute("SELECT SUM(data<?), SUM(data=?) FROM eventos WHERE situacao='aberto'" + ext, (hoje, hoje, *args)).fetchone()
+    ext, args = ("", ()) if somente is None else (" AND " + vis_sql(somente)[0], vis_sql(somente)[1])
+    r = b.conn.execute("SELECT SUM(e.data<?), SUM(e.data=?) FROM eventos e WHERE e.situacao='aberto'" + ext, (hoje, hoje, *args)).fetchone()
     return {"vencidos": r[0] or 0, "hoje": r[1] or 0}
 
 

@@ -137,11 +137,9 @@ class Agenda(Base):
         self.assertEqual([x["acao"] for x in self.maria.req("GET", f"/api/eventos/{eid}")[1]["log"]], ["cancelado", "reaberto", "concluído", "criado"])
         self.assertEqual(self.maria.req("POST", f"/api/eventos/{eid}/situacao", {"situacao": "feito"})[0], 400)
 
-    def test_excluir_so_admin_ou_criador(self):
-        eid = self.novo_ev(cli=self.adm, responsavel_id=self.uid_maria)        # criado pelo chefe, tarefa da Maria
-        st, d, _ = self.maria.req("DELETE", f"/api/eventos/{eid}")
-        self.assertEqual(st, 403)
-        self.assertIn("cancelá-lo", d["erro"])
+    def test_excluir_admin_criador_ou_responsavel(self):
+        eid = self.novo_ev(cli=self.adm)        # criado pelo chefe, sem responsável: a Maria nem enxerga
+        self.assertEqual(self.maria.req("DELETE", f"/api/eventos/{eid}")[0], 404)
         eid2 = self.novo_ev(cli=self.maria)                                    # criado pela Maria
         self.assertEqual(self.maria.req("DELETE", f"/api/eventos/{eid2}")[0], 200)
         self.assertEqual(self.adm.req("DELETE", f"/api/eventos/{eid}")[0], 200)  # admin exclui qualquer um

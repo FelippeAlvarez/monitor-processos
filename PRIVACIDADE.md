@@ -39,7 +39,7 @@ POLÍTICA DE PRIVACIDADE — MONITOR DE PROCESSOS
    andamentos, anotações e partes) fica por 30 dias, visível só ao administrador, e depois é apagada automaticamente; o administrador pode apagá-la antes.
    A cópia entra nos backups e no arquivo de migração. Para apagar tudo, feche o programa e exclua a pasta "dados" (e as cópias de backup que você fez).
 
-6-B. Envelope e agenda (v0.8.9). Guarda, por usuário, só quais itens do envelope ele marcou como visto/limpou (número interno do item e data); isso não altera processo, andamento nem publicação. Usuário comum não enxerga tarefas de outras pessoas.
+6-B. Envelope e agenda (v0.8.9/0.8.9.1). Cada tarefa guarda também quais usuários podem enxergá-la. Guarda, por usuário, só quais itens do envelope ele marcou como visto/limpou (número interno do item e data); isso não altera processo, andamento nem publicação. Usuário comum não enxerga tarefas de outras pessoas.
 
 6-A. Carga de trabalho (v0.8.8). O programa passa a somar, por usuário, compromissos atribuídos/concluídos, publicações tratadas e anotações escritas
    (já registradas com o nome de quem agiu). Cada usuário vê só o próprio resumo; o administrador vê o de toda a equipe, pode exportá-lo em CSV/PDF e
