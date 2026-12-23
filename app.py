@@ -34,6 +34,7 @@ import partes
 import risco
 import pedidos
 import lixeira
+import mensagens
 import vinculos
 import prazos
 import backup
@@ -120,6 +121,11 @@ def r_sobre(h):
     h.json(CTX.sobre)
 
 
+def _somente(h):
+    """v0.8.9: None para o administrador (vê toda a agenda); para os demais, o id do usuário (só as tarefas dele)."""
+    return None if h.usuario["perfil"] == "admin" else int(h.usuario["id"])
+
+
 def r_status(h):
     m = CTX.monitor
     intervalo = CTX.config.dados["intervalo_horas"]
@@ -136,7 +142,7 @@ def r_status(h):
             "dje_pausado_ate": m.dje_pausado_ate if m.dje_pausado_ate > time.time() else None,
             "dje_ativo": CTX.config.dados.get("dje_ativo", True),
             "ultimo_ciclo": m.ultimo_ciclo, "proximo_ciclo": proximo,
-            "agenda": agenda.contagem(CTX.banco),
+            "agenda": agenda.contagem(CTX.banco, somente=_somente(h)),
             "penhora": risco.contagem(CTX.banco, CTX.config.dados.get("prazos")),
             "ultima_consulta": CTX.banco.ultima_consulta_geral(), "intervalo_horas": intervalo})
 
@@ -150,6 +156,8 @@ def r_dashboard(h):
     resp = (q.get("resp") or [""])[0]
     if resp != "sem" and not resp.isdigit():
         resp = ""
+    if _somente(h) is not None:
+        resp = str(_somente(h))   # v0.8.9: o usuário comum só enxerga as próprias tarefas
     cliente = (q.get("cliente") or [""])[0].strip()[:120]
     d = CTX.banco.dashboard(dias=dias, resp=resp or None, cliente=cliente or None)
     d["agenda"] = agenda.resumo(CTX.banco, resp=resp or None, cliente=cliente or None)
@@ -222,21 +230,21 @@ def r_tipo_evento_del(h, tid):
 
 def r_eventos(h):
     try:
-        h.json(agenda.listar(CTX.banco, **_filtros_eventos(h)))
+        h.json(agenda.listar(CTX.banco, somente=_somente(h), **_filtros_eventos(h)))
     except agenda.ErroAgenda as e:
         _erro_agenda(h, e)
 
 
 def r_eventos_ics(h):
     try:
-        evs = agenda.listar(CTX.banco, **_filtros_eventos(h))
+        evs = agenda.listar(CTX.banco, somente=_somente(h), **_filtros_eventos(h))
     except agenda.ErroAgenda as e:
         return _erro_agenda(h, e)
     h.enviar(agenda.ics(evs), "text/calendar; charset=utf-8")
 
 
 def r_evento_get(h, eid):
-    e = agenda.obter(CTX.banco, int(eid))
+    e = agenda.obter(CTX.banco, int(eid), somente=_somente(h))
     h.json(e) if e else h.json({"erro": "Evento não encontrado."}, 404)
 
 
@@ -300,6 +308,11 @@ def r_agenda_enviar(h):
 
 def r_evento_add(h):
     c = h.corpo()
+    if _somente(h) is not None:
+        outro = c.get("responsavel_id")
+        if outro not in (None, "", 0, "0", _somente(h), str(_somente(h))):
+            return h.json({"erro": "Só o administrador passa tarefa para outra pessoa."}, 403)
+        c["responsavel_id"] = _somente(h)   # a tarefa criada por um usuário comum é dele
     try:
         eid = agenda.criar(CTX.banco, c, h.usuario["nome"], CTX.auth)
     except agenda.ErroAgenda as e:
@@ -310,6 +323,12 @@ def r_evento_add(h):
 
 def r_evento_edit(h, eid):
     c = h.corpo()
+    if _somente(h) is not None:
+        if not agenda.obter(CTX.banco, int(eid), somente=_somente(h)):
+            return h.json({"erro": "Evento não encontrado."}, 404)
+        if "responsavel_id" in c:
+            if c["responsavel_id"] not in (_somente(h), str(_somente(h))):
+                return h.json({"erro": "Só o administrador passa tarefa para outra pessoa."}, 403)
     try:
         v = agenda.editar(CTX.banco, int(eid), c, h.usuario["nome"], CTX.auth)
     except agenda.ErroAgenda as e:
@@ -320,6 +339,8 @@ def r_evento_edit(h, eid):
 
 def r_evento_situacao(h, eid):
     c = h.corpo()
+    if _somente(h) is not None and not agenda.obter(CTX.banco, int(eid), somente=_somente(h)):
+        return h.json({"erro": "Evento não encontrado."}, 404)
     try:
         agenda.mudar_situacao(CTX.banco, int(eid), c.get("situacao"), h.usuario["nome"], c.get("obs"))
     except agenda.ErroAgenda as e:
@@ -330,7 +351,7 @@ def r_evento_situacao(h, eid):
 
 def r_evento_del(h, eid):
     """Exclusão definitiva: só o administrador ou quem criou o evento. Para só tirar da agenda, use 'cancelar'."""
-    e = agenda.obter(CTX.banco, int(eid))
+    e = agenda.obter(CTX.banco, int(eid), somente=_somente(h))
     if not e:
         return h.json({"erro": "Evento não encontrado."}, 404)
     if h.usuario["perfil"] != "admin" and e["criado_por"] != h.usuario["nome"]:
@@ -526,13 +547,13 @@ def r_historico(h, pid):
     fontes = [x for x in _lista(q, "fonte") if x in historico.FONTES]
     try:
         limite = int(g("limite") or 40)
-        itens, proximo = historico.linha(CTX.banco, int(pid), fontes or None, g("de"), g("ate"), g("q"), g("antes") or None, limite)
+        itens, proximo = historico.linha(CTX.banco, int(pid), fontes or None, g("de"), g("ate"), g("q"), g("antes") or None, limite, somente=_somente(h))
     except (ValueError, agenda.ErroAgenda) as e:
         return h.json({"erro": str(e) if isinstance(e, agenda.ErroAgenda) else "Parâmetro inválido."}, 400)
     out = {"itens": itens, "proximo": proximo}
     if not g("antes"):
         out["processo"] = {k: p.get(k) for k in ("id", "numero", "apelido", "cliente", "pasta", "alias", "status", "ativo", "monitorar", "responsavel_id", "ultima_consulta")}
-        out["contagens"] = historico.contagens(CTX.banco, int(pid))
+        out["contagens"] = historico.contagens(CTX.banco, int(pid), somente=_somente(h))
         out["dados"] = _dados_quadro(p)
         out["vinculos"] = vinculos.do_processo(CTX.banco, int(pid))
     h.json(out)
@@ -1092,7 +1113,21 @@ def r_mensagens(h):
     ab = pedidos.abertos(CTX.banco) if adm else []
     meus = pedidos.meus(CTX.banco, h.usuario["nome"])
     h.json({"pedidos": ab, "meus": meus, "pendentes": sum(1 for x in ab if x["status"] == "pendente"),
-            "resultados": sum(1 for x in meus if x["status"] in ("confirmado", "recusado"))})
+            "resultados": sum(1 for x in meus if x["status"] in ("confirmado", "recusado")),
+            # v0.8.9: estado "visto/oculto" desta pessoa, assinatura de cada processo com novidade e publicações de processos não cadastrados
+            "estados": mensagens.estados(CTX.banco, h.usuario["id"]),
+            "assinaturas": {str(k): v for k, v in mensagens.assinaturas(CTX.banco).items()},
+            "nao_cadastrados": mensagens.nao_cadastrados(CTX.banco)})
+
+
+def r_msg_estado(h):
+    """Marca itens do envelope como visto / oculto / pendente SÓ para quem pediu. Não altera processo, andamento nem publicação."""
+    c = h.corpo()
+    try:
+        n = mensagens.definir(CTX.banco, h.usuario["id"], c.get("itens"), str(c.get("estado") or ""))
+    except agenda.ErroAgenda as e:
+        return h.json({"erro": str(e)}, 400)
+    h.json({"ok": True, "alterados": n})
 
 
 def r_pedido_decidir(h, pid):
@@ -1497,6 +1532,7 @@ ROTAS = [
     ("POST", r"/api/processos/ativo", r_proc_ativo, "usu"),
     ("POST", r"/api/processos/inativos", r_proc_inativos, "usu"),
     ("POST", r"/api/processos/monitorar", r_proc_monitorar, "usu"),
+    ("POST", r"/api/mensagens/estado", r_msg_estado, "usu"),
     ("POST", r"/api/processos/avisos/dispensar", r_avisos_dispensar, "usu"),
     ("POST", r"/api/importar", r_importar, "usu"),
     ("GET", r"/api/oab-publicacoes", r_oab_pubs, "usu"),

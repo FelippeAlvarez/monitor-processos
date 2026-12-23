@@ -89,6 +89,10 @@ class Agenda(Base):
                 {"titulo": "Ok", "tipo_id": self.tipos["Outro"], "data": dia(1), "lembretes": [4]},
                 {"titulo": "Ok", "tipo_id": self.tipos["Outro"], "data": dia(1), "descricao": "x" * 4001}]
         for c in ruim:
+            if c.get("responsavel_id") == 9999:     # v0.8.9: usuário comum nem chega a escolher responsável (403); o administrador recebe 400
+                self.assertEqual(self.maria.req("POST", "/api/eventos", c)[0], 403, c)
+                self.assertEqual(self.adm.req("POST", "/api/eventos", c)[0], 400, c)
+                continue
             self.assertEqual(self.maria.req("POST", "/api/eventos", c)[0], 400, c)
         self.assertEqual(self.novo().req("POST", "/api/eventos", {"titulo": "Ok"})[0], 401)
 
@@ -134,7 +138,7 @@ class Agenda(Base):
         self.assertEqual(self.maria.req("POST", f"/api/eventos/{eid}/situacao", {"situacao": "feito"})[0], 400)
 
     def test_excluir_so_admin_ou_criador(self):
-        eid = self.novo_ev(cli=self.adm)                                       # criado pelo chefe
+        eid = self.novo_ev(cli=self.adm, responsavel_id=self.uid_maria)        # criado pelo chefe, tarefa da Maria
         st, d, _ = self.maria.req("DELETE", f"/api/eventos/{eid}")
         self.assertEqual(st, 403)
         self.assertIn("cancelá-lo", d["erro"])
@@ -154,11 +158,11 @@ class Agenda(Base):
     # ---- listagem e filtros
     def test_filtros(self):
         p2 = self.b.adicionar("0000002-00.2024.8.19.0002", "00000020020248190002", "trt1", apelido="Caso Paulo")
-        a = self.novo_ev(titulo="Ev A", data=dia(1), responsavel_id=self.uid_maria)
-        b2 = self.novo_ev(titulo="Ev B", data=dia(10), tipo_id=self.tipos["Audiência"], processo_id=p2)
-        c = self.novo_ev(titulo="Ev C", data=dia(20), processo_id=None, tipo_id=self.tipos["Outro"])
+        a = self.novo_ev(cli=self.adm, titulo="Ev A", data=dia(1), responsavel_id=self.uid_maria)
+        b2 = self.novo_ev(cli=self.adm, titulo="Ev B", data=dia(10), tipo_id=self.tipos["Audiência"], processo_id=p2)
+        c = self.novo_ev(cli=self.adm, titulo="Ev C", data=dia(20), processo_id=None, tipo_id=self.tipos["Outro"])
         self.adm.req("POST", f"/api/eventos/{c}/situacao", {"situacao": "cancelado"})
-        d = self.novo_ev(titulo="Ev D", data=dia(2), tipo_id=self.tipos["Outro"])
+        d = self.novo_ev(cli=self.adm, titulo="Ev D", data=dia(2), tipo_id=self.tipos["Outro"])
         self.adm.req("POST", f"/api/eventos/{d}/situacao", {"situacao": "concluido"})
         titulos = lambda qs: [e["titulo"] for e in self.adm.req("GET", "/api/eventos" + qs)[1]]  # noqa: E731
         self.assertEqual(titulos(""), ["Ev A", "Ev D", "Ev B"])                                       # padrão: sem cancelados, em ordem de data
@@ -199,11 +203,11 @@ class Agenda(Base):
 
     # ---- início
     def test_resumo_no_inicio(self):
-        self.novo_ev(titulo="Vencido", data=dia(-3), responsavel_id=self.uid_maria)
-        self.novo_ev(titulo="Hoje", data=dia(0))
-        self.novo_ev(titulo="Semana", data=dia(7))
-        self.novo_ev(titulo="Longe", data=dia(8))
-        x = self.novo_ev(titulo="Feito", data=dia(1))
+        self.novo_ev(cli=self.adm, titulo="Vencido", data=dia(-3), responsavel_id=self.uid_maria)
+        self.novo_ev(cli=self.adm, titulo="Hoje", data=dia(0))
+        self.novo_ev(cli=self.adm, titulo="Semana", data=dia(7))
+        self.novo_ev(cli=self.adm, titulo="Longe", data=dia(8))
+        x = self.novo_ev(cli=self.adm, titulo="Feito", data=dia(1))
         self.adm.req("POST", f"/api/eventos/{x}/situacao", {"situacao": "concluido"})
         a = self.adm.req("GET", "/api/dashboard")[1]["agenda"]
         self.assertEqual((a["vencidos"], a["hoje"], a["proximos7"]), (1, 1, 1))

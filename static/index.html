@@ -30,7 +30,15 @@
     body.imp-carga { background:#fff !important; color:#000 !important; }
     body.imp-carga #t-carga .card { box-shadow:none; border:0; padding:0; } body.imp-carga #t-carga * { color:#000 !important; }
     body.imp-carga #t-carga div { overflow:visible !important; } body.imp-carga #t-carga table { font-size:11px; }
+    body.imp-cal header, body.imp-cal .aviso, body.imp-cal #nav, body.imp-cal #subnav, body.imp-cal #voltarbar, body.imp-cal .nao-imp, body.imp-cal #msg,
+    body.imp-cal #t-calendario .cal-bar, body.imp-cal #t-calendario #cal-ftoggle, body.imp-cal #t-calendario .so-comum { display:none !important; }
+    body.imp-cal .so-imp { display:block; margin:0 0 8px; font-size:12px; }
+    body.imp-cal { background:#fff !important; color:#000 !important; }
+    body.imp-cal #t-calendario .card { box-shadow:none; border:0; padding:0; } body.imp-cal #t-calendario .cal-lista .it { break-inside:avoid; }
   }
+  .cal-lista .dia.hoje { color:var(--ac); } .cal-lista .dia .b { margin-left:10px; font-weight:400; }
+  .cal-lista .atrasados { border:1px solid var(--err); border-radius:8px; padding:0 8px 6px; margin:8px 0 6px; }
+  .cal-lista .vazio { margin:2px 0 0 8px; }
   .num { font-family:ui-monospace, Consolas, monospace; font-size:calc(13px * var(--e)); white-space:nowrap; }
   /* cabeçalho */
   header { background:var(--hd); color:var(--hd-tx); padding:8px 20px; border-bottom:1px solid var(--hd-bd); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
@@ -107,6 +115,8 @@
   .pub.c { opacity:.6; }
   .pub .tx { white-space:pre-wrap; margin-top:8px; font-size:calc(14px * var(--e)); max-height:none; }
   body:not(.adm) .so-adm { display:none !important; }
+  .so-comum { display:none; }
+  body:not(.adm) .so-comum { display:block; }
   #login { position:fixed; inset:0; background:var(--bg); z-index:50; display:flex; align-items:flex-start; justify-content:center; padding:40px 16px; overflow:auto; }
   #login .card { width:100%; max-width:380px; }
   #login .topo { background:var(--hd); margin:-14px -16px 14px; padding:14px 16px; border-radius:var(--rad) var(--rad) 0 0; border-bottom:1px solid var(--hd-bd); }
@@ -220,6 +230,7 @@
   .subnav button { background:transparent; color:var(--mut); border:1px solid var(--bd); border-radius:999px; padding:6px 14px; cursor:pointer; font:inherit; }
   .subnav button.on { color:var(--ac); border-color:var(--gold); font-weight:600; }
   .msg-it { border:1px solid var(--bd); border-radius:var(--rad); padding:10px 12px; margin:0 0 8px; }
+  .msg-it.visto { opacity:.55; }
   .msg-it h4 { margin:0 0 4px; }
   /* v0.8.6 — modo celular */
   #nav-mais, #mais { display:none; }
@@ -402,7 +413,7 @@
   </div>
   <div class="linha2" style="margin-top:8px">
     <div><label for="ev-proc">Processo (opcional)</label><input id="ev-proc" list="dl-proc" style="width:100%" placeholder="número, apelido ou cliente" autocomplete="off"></div>
-    <div><label for="ev-resp">Responsável</label><select id="ev-resp" style="width:100%"><option value="">(sem responsável)</option></select></div>
+    <div class="so-adm"><label for="ev-resp">Responsável</label><select id="ev-resp" style="width:100%"><option value="">(sem responsável)</option></select></div>
   </div>
   <div id="ev-partes" class="partes-ev hide" aria-live="polite"></div>
   <label for="ev-local" style="margin-top:8px">Local ou link (opcional)</label><input id="ev-local" maxlength="200" style="width:100%">
@@ -482,7 +493,7 @@ Esta ferramenta é apenas apoio: <b>não substitui a conferência no tribunal, a
 <section id="t-inicio">
   <div class="acoes" style="margin-bottom:12px;align-items:end">
     <div><label for="i-f-dias">Período do gráfico</label><select id="i-f-dias"><option value="7">7 dias</option><option value="14" selected>14 dias</option><option value="30">30 dias</option><option value="60">60 dias</option><option value="90">90 dias</option></select></div>
-    <div><label for="i-f-resp">Responsável</label><select id="i-f-resp"><option value="">Toda a equipe</option><option value="sem">(sem responsável)</option></select></div>
+    <div class="so-adm"><label for="i-f-resp">Responsável</label><select id="i-f-resp"><option value="">Toda a equipe</option><option value="sem">(sem responsável)</option></select></div>
     <div><label for="i-f-cli">Cliente</label><select id="i-f-cli"><option value="">Todos</option></select></div>
     <button class="b sec sm" id="i-f-limpar" type="button">Limpar filtros</button>
   </div>
@@ -617,21 +628,24 @@ Esta ferramenta é apenas apoio: <b>não substitui a conferência no tribunal, a
   <div id="pn-lista"></div>
 </section>
 <section id="t-calendario" class="hide">
+  <div class="so-imp" id="cal-cab-imp"></div>
   <div class="cal-bar">
     <button class="b sec sm" id="cal-ant" type="button" aria-label="Mês anterior">‹</button>
     <div class="cal-mes" id="cal-mes"></div>
     <button class="b sec sm" id="cal-prox" type="button" aria-label="Próximo mês">›</button>
     <button class="b sec sm" id="cal-hoje" type="button">Hoje</button>
-    <select id="cal-vis" aria-label="Visão"><option value="mes">Mês</option><option value="lista">Lista</option></select>
+    <select id="cal-vis" aria-label="Visão"><option value="mes">Mês</option><option value="semana">Semana</option><option value="dia">Dia</option><option value="lista">Lista</option></select>
     <span style="flex:1"></span>
     <button class="b" id="cal-novo" type="button">+ Novo evento</button>
+    <button class="b sec nao-imp" id="cal-imp" type="button" title="Imprime ou salva em PDF o que está na tela">Imprimir / PDF</button>
     <button class="b sec" id="cal-ics" type="button" title="Baixa os eventos filtrados para abrir no Outlook, Google Agenda ou celular">Exportar .ics</button>
     <button class="b sec so-adm" id="cal-tipos" type="button">Tipos de evento</button>
   </div>
+  <p class="mut so-comum" style="margin:0 0 8px">Aqui aparecem só as tarefas que o administrador passou para você (e as que você mesmo criar).</p>
   <button class="b sec sm so-cel" id="cal-ftoggle" type="button" aria-expanded="false" style="margin-bottom:8px">Filtros ▾</button>
   <div class="cal-bar" id="cal-filtros">
     <div><label for="cal-f-proc">Processo</label><input id="cal-f-proc" list="dl-proc" placeholder="número, apelido ou cliente" autocomplete="off"></div>
-    <div><label for="cal-f-resp">Responsável</label><select id="cal-f-resp"><option value="">Toda a equipe</option><option value="sem">(sem responsável)</option></select></div>
+    <div class="so-adm"><label for="cal-f-resp">Responsável</label><select id="cal-f-resp"><option value="">Toda a equipe</option><option value="sem">(sem responsável)</option></select></div>
     <div><label>Tipos</label><details id="cal-f-tipos" style="position:relative"><summary id="cal-f-tipos-r" style="cursor:pointer;list-style:none;padding:8px 12px;border:1px solid var(--bd);border-radius:var(--rad);background:var(--card);min-width:120px">Todos</summary><div class="card" id="cal-f-tipos-l" style="position:absolute;z-index:5;min-width:220px;padding:8px"></div></details></div>
     <div><label for="cal-f-sit">Situação</label><select id="cal-f-sit"><option value="ativos">Em aberto + concluídos</option><option value="aberto">Só em aberto</option><option value="concluido">Concluídos</option><option value="cancelado">Cancelados</option><option value="todos">Todos</option></select></div>
     <div class="cal-so-lista"><label for="cal-f-de">De</label><input type="date" id="cal-f-de"></div>
@@ -1185,7 +1199,7 @@ $("#t-inicio").onclick = (e) => {
 };
 
 // ---- Calendário / agenda (v0.7.0)
-const CAL = { mes: new Date(new Date().getFullYear(), new Date().getMonth(), 1), tipos: [], tiposSel: new Set(), eq: null, eventos: [], dias: {}, pronto: false };
+const CAL = { mes: new Date(new Date().getFullYear(), new Date().getMonth(), 1), tipos: [], tiposSel: new Set(), eq: null, eventos: [], atrasados: [], ref: new Date(), dias: {}, pronto: false };
 const LEMB_OPC = [30, 15, 10, 7, 5, 3, 2, 1, 0];
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const DSEM = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"];
@@ -1233,23 +1247,36 @@ function paramsCal() {
 }
 async function carregarCalendario() {
   await prepararAgenda(); atualizarDatalist();
-  const lista = $("#cal-vis").value === "lista", p = paramsCal();
+  const vis = $("#cal-vis").value, lista = vis === "lista", porDias = vis === "semana" || vis === "dia", p = paramsCal();
+  const R = porDias ? periodoCal() : null;
   document.querySelectorAll(".cal-so-lista").forEach(x => x.classList.toggle("hide", !lista));
-  $("#cal-mes").textContent = lista ? "Lista de eventos" : `${MESES[CAL.mes.getMonth()]} de ${CAL.mes.getFullYear()}`;
+  $("#cal-mes").textContent = lista ? "Lista de eventos" : porDias ? tituloPeriodo(R) : `${MESES[CAL.mes.getMonth()]} de ${CAL.mes.getFullYear()}`;
+  $("#cal-ant").setAttribute("aria-label", vis === "dia" ? "Dia anterior" : vis === "semana" ? "Semana anterior" : "Mês anterior");
+  $("#cal-prox").setAttribute("aria-label", vis === "dia" ? "Próximo dia" : vis === "semana" ? "Próxima semana" : "Próximo mês");
   $("#cal-ant").classList.toggle("hide", lista); $("#cal-prox").classList.toggle("hide", lista);
   let L = null;
   if (lista) {
     const de = $("#cal-f-de").value, ate = $("#cal-f-ate").value, a = new Date(); a.setDate(a.getDate() + 90);
     if (de) p.set("de", de); p.set("ate", ate || iso(a));
-  } else { L = limitesMes(); p.set("de", iso(L.ini)); p.set("ate", iso(L.fim)); }
+  } else if (R) { p.set("de", R.de); p.set("ate", R.ate); }
+  else { L = limitesMes(); p.set("de", iso(L.ini)); p.set("ate", iso(L.fim)); }
   try {
     CAL.eventos = await api("/api/eventos?" + p);
-    CAL.dias = {};
-    if (L) (await api(`/api/calendario/dias?de=${iso(L.ini)}&ate=${iso(L.fim)}`)).forEach(d => CAL.dias[d.dia] = d);
+    CAL.dias = {}; CAL.atrasados = [];
+    if (R && R.ate >= hojeIso()) { const pa = paramsCal(); pa.set("situacao", "aberto"); const ont = new Date(); ont.setDate(ont.getDate() - 1); pa.set("ate", iso(ont)); CAL.atrasados = await api("/api/eventos?" + pa); }
+    if (R) (await api(`/api/calendario/dias?de=${R.de}&ate=${R.ate}`)).forEach(d => CAL.dias[d.dia] = d);
+    else if (L) (await api(`/api/calendario/dias?de=${iso(L.ini)}&ate=${iso(L.fim)}`)).forEach(d => CAL.dias[d.dia] = d);
     else { const ds = CAL.eventos.map(e => e.data).sort(); if (ds.length) (await api(`/api/calendario/dias?de=${ds[0]}&ate=${ds[ds.length - 1] <= ds[0] ? ds[0] : (((new Date(ds[ds.length - 1]) - new Date(ds[0])) / 864e5) > 400 ? iso(new Date(new Date(ds[0]).getTime() + 399 * 864e5)) : ds[ds.length - 1])}`)).forEach(d => CAL.dias[d.dia] = d); }
   } catch (e) { $("#cal-corpo").innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
-  lista ? desenharLista() : desenharMes(L);
+  lista ? desenharLista() : R ? desenharPeriodo(R) : desenharMes(L);
 }
+function periodoCal() {
+  const r = new Date(CAL.ref); r.setHours(12, 0, 0, 0);
+  if ($("#cal-vis").value === "dia") return { de: iso(r), ate: iso(r), dia: true };
+  const ini = new Date(r); ini.setDate(r.getDate() - ((r.getDay() + 6) % 7)); const fim = new Date(ini); fim.setDate(ini.getDate() + 6);
+  return { de: iso(ini), ate: iso(fim), dia: false };
+}
+function tituloPeriodo(R) { return R.dia ? dataExtenso(R.de) : `Semana de ${dataBr(R.de).slice(0, 5)} a ${dataBr(R.ate)}`; }
 function chip(e) {
   const cl = ["ev", e.situacao !== "aberto" ? e.situacao : "", e.atrasado ? "atr" : ""].join(" ");
   const proc = e.processo_numero ? ` · ${e.processo_apelido || e.processo_numero}` : "";
@@ -1265,25 +1292,62 @@ function desenharMes(L) {
   }
   $("#cal-corpo").innerHTML = `<div class="cal-grade">${h}</div>` + (CAL.eventos.length ? "" : '<p class="mut">Nenhum evento neste período com os filtros atuais. Clique em um dia para criar.</p>');
 }
+function itemAgenda(e) {
+  const proc = e.processo_numero ? `${esc(e.processo_apelido || e.processo_cliente || "")} <span class="mut">${linkProc(e.processo_id, e.processo_numero)}</span>` : '<span class="mut">sem processo</span>';
+  return `<div class="it ${e.situacao !== "aberto" ? e.situacao : ""}" data-ev="${e.id}" style="--c:${e.tipo_cor}"><span class="h">${e.hora || "—"}</span><span class="t"><b class="${e.atrasado ? "err" : ""}">${esc(e.titulo)}</b> <span class="st">${esc(e.tipo_nome)}</span>${e.situacao !== "aberto" ? ` <span class="st ${e.situacao === "concluido" ? "ok" : ""}">${e.situacao === "concluido" ? "concluído" : "cancelado"}</span>` : ""}${e.atrasado ? ' <span class="st err">vencido</span>' : ""}<br><span class="mut">${proc}${e.responsavel_nome ? " · " + esc(e.responsavel_nome) : ""}${e.local ? " · " + esc(e.local) : ""}</span></span></div>`;
+}
+function desenharPeriodo(R) {
+  const hoje = hojeIso(), por = {}; CAL.eventos.forEach(e => (por[e.data] = por[e.data] || []).push(e));
+  let h = '<div class="cal-lista">';
+  if (CAL.atrasados.length) h += `<div class="atrasados"><div class="dia atr">Atrasados em aberto (${CAL.atrasados.length})</div>${CAL.atrasados.map(itemAgenda).join("")}</div>`;
+  for (const d = new Date(R.de + "T12:00:00"); iso(d) <= R.ate; d.setDate(d.getDate() + 1)) {
+    const s = iso(d), evs = por[s] || [], inf = CAL.dias[s];
+    h += `<div class="dia ${s === hoje ? "hoje" : ""}">${dataExtenso(s)}${s === hoje ? " — hoje" : ""}${inf && inf.feriado ? ` <span class="warn">· ${esc(inf.feriado)}</span>` : ""}${inf && inf.recesso && !inf.feriado ? ' <span class="mut">· recesso</span>' : ""} <span class="mut" style="font-weight:400">· ${evs.length} compromisso(s)</span><button class="b sec sm nao-imp" type="button" data-novodia="${s}">+ Compromisso</button></div>`;
+    h += evs.length ? evs.map(itemAgenda).join("") : '<p class="mut vazio">Nada marcado.</p>';
+  }
+  $("#cal-corpo").innerHTML = h + "</div>" + (CAL.eventos.length >= 1000 ? '<p class="warn">Mostrando só os primeiros 1000 eventos; refine os filtros.</p>' : "");
+}
 function desenharLista() {
   if (!CAL.eventos.length) { $("#cal-corpo").innerHTML = '<p class="mut">Nenhum evento com os filtros atuais.</p>'; return; }
   const hoje = hojeIso(); let ult = "", h = '<div class="cal-lista">';
   CAL.eventos.forEach(e => {
     if (e.data !== ult) { ult = e.data; const inf = CAL.dias[e.data]; h += `<div class="dia ${e.data < hoje ? "atr" : ""}">${dataExtenso(e.data)}${e.data === hoje ? " — hoje" : ""}${inf && inf.feriado ? ` <span class="warn">· ${esc(inf.feriado)}</span>` : ""}${inf && inf.recesso && !inf.feriado ? ' <span class="mut">· recesso</span>' : ""}</div>`; }
-    const proc = e.processo_numero ? `${esc(e.processo_apelido || e.processo_cliente || "")} <span class="mut">${linkProc(e.processo_id, e.processo_numero)}</span>` : '<span class="mut">sem processo</span>';
-    h += `<div class="it ${e.situacao !== "aberto" ? e.situacao : ""}" data-ev="${e.id}" style="--c:${e.tipo_cor}"><span class="h">${e.hora || "—"}</span><span class="t"><b class="${e.atrasado ? "err" : ""}">${esc(e.titulo)}</b> <span class="st">${esc(e.tipo_nome)}</span>${e.situacao !== "aberto" ? ` <span class="st ${e.situacao === "concluido" ? "ok" : ""}">${e.situacao === "concluido" ? "concluído" : "cancelado"}</span>` : ""}${e.atrasado ? ' <span class="st err">vencido</span>' : ""}<br><span class="mut">${proc}${e.responsavel_nome ? " · " + esc(e.responsavel_nome) : ""}${e.local ? " · " + esc(e.local) : ""}</span></span></div>`;
+    h += itemAgenda(e);
   });
   $("#cal-corpo").innerHTML = h + "</div>" + (CAL.eventos.length >= 1000 ? '<p class="warn">Mostrando só os primeiros 1000 eventos; refine os filtros.</p>' : "");
 }
 $("#cal-corpo").onclick = (e) => {
+  const nd = e.target.closest("[data-novodia]"); if (nd) { abrirEvento(null, { data: nd.dataset.novodia }); return; }
   const ev = e.target.closest("[data-ev]"); if (ev) { abrirEvento(Number(ev.dataset.ev)); return; }
   const m = e.target.closest("[data-mais]"); if (m) { $("#cal-f-de").value = $("#cal-f-ate").value = m.dataset.mais; $("#cal-vis").value = "lista"; carregarCalendario(); return; }
   const d = e.target.closest("[data-dia]"); if (d) abrirEvento(null, { data: d.dataset.dia });
 };
-$("#cal-ant").onclick = () => { CAL.mes = new Date(CAL.mes.getFullYear(), CAL.mes.getMonth() - 1, 1); carregarCalendario(); };
-$("#cal-prox").onclick = () => { CAL.mes = new Date(CAL.mes.getFullYear(), CAL.mes.getMonth() + 1, 1); carregarCalendario(); };
-$("#cal-hoje").onclick = () => { const n = new Date(); CAL.mes = new Date(n.getFullYear(), n.getMonth(), 1); carregarCalendario(); };
-["#cal-vis", "#cal-f-resp", "#cal-f-sit", "#cal-f-proc", "#cal-f-de", "#cal-f-ate"].forEach(i => $(i).onchange = carregarCalendario);
+function navCal(n) {
+  const v = $("#cal-vis").value;
+  if (v === "dia" || v === "semana") CAL.ref.setDate(CAL.ref.getDate() + n * (v === "dia" ? 1 : 7));
+  else CAL.mes = new Date(CAL.mes.getFullYear(), CAL.mes.getMonth() + n, 1);
+  carregarCalendario();
+}
+$("#cal-ant").onclick = () => navCal(-1);
+$("#cal-prox").onclick = () => navCal(1);
+$("#cal-hoje").onclick = () => { const n = new Date(); CAL.mes = new Date(n.getFullYear(), n.getMonth(), 1); CAL.ref = n; carregarCalendario(); };
+$("#cal-vis").onchange = () => {   // ao trocar de visão, o período acompanha o que já estava na tela
+  const v = $("#cal-vis").value, n = new Date();
+  if (v === "mes") CAL.mes = new Date(CAL.ref.getFullYear(), CAL.ref.getMonth(), 1);
+  else if (v !== "lista") CAL.ref = (CAL.mes.getFullYear() === n.getFullYear() && CAL.mes.getMonth() === n.getMonth()) ? n : new Date(CAL.mes);
+  carregarCalendario();
+};
+function imprimirCalendario() {
+  const rf = $("#cal-f-resp").value, sit = $("#cal-f-sit").selectedOptions[0].textContent;
+  $("#cal-cab-imp").textContent = `ASA Advocacia — Monitor de Processos · Agenda: ${$("#cal-mes").textContent} · ${sit}` +
+    (document.body.classList.contains("adm") ? ` · ${rf ? $("#cal-f-resp").selectedOptions[0].textContent : "toda a equipe"}` : ` · tarefas de ${EU.nome}`) + ` · emitido em ${new Date().toLocaleString("pt-BR")} por ${EU.nome}`;
+  const st = document.createElement("style"); st.textContent = "@page { size: A4 " + ($("#cal-vis").value === "mes" ? "landscape" : "portrait") + "; margin: 10mm; }"; document.head.appendChild(st);
+  document.body.classList.add("imp-cal");
+  const fim = () => { document.body.classList.remove("imp-cal"); st.remove(); window.removeEventListener("afterprint", fim); };
+  window.addEventListener("afterprint", fim); window.print();
+}
+$("#cal-imp").onclick = imprimirCalendario;
+["#cal-f-resp", "#cal-f-sit", "#cal-f-proc", "#cal-f-de", "#cal-f-ate"].forEach(i => $(i).onchange = carregarCalendario);
 let calT; $("#cal-f-q").oninput = () => { clearTimeout(calT); calT = setTimeout(carregarCalendario, 350); };
 $("#cal-f-limpar").onclick = () => { ["#cal-f-proc", "#cal-f-q", "#cal-f-de", "#cal-f-ate"].forEach(i => $(i).value = ""); $("#cal-f-resp").value = ""; $("#cal-f-sit").value = "ativos"; CAL.tiposSel.clear(); desenharTiposFiltro(); carregarCalendario(); };
 $("#cal-novo").onclick = () => abrirEvento(null, { data: hojeIso() });
@@ -1367,7 +1431,8 @@ $("#ev-salvar").onclick = async () => {
   const txt = $("#ev-proc").value.trim(), pr = procPorRotulo(txt);
   if (txt && !pr) { aviso("Processo não encontrado na lista: escolha uma das opções sugeridas ou deixe o campo vazio."); return; }
   const corpo = { titulo: $("#ev-titulo").value, tipo_id: Number($("#ev-tipo").value), data: $("#ev-data").value, hora: $("#ev-hora").value, local: $("#ev-local").value,
-    descricao: $("#ev-desc").value, processo_id: pr ? pr.id : null, responsavel_id: $("#ev-resp").value ? Number($("#ev-resp").value) : null, lembretes: lembMarcados() };
+    descricao: $("#ev-desc").value, processo_id: pr ? pr.id : null, lembretes: lembMarcados() };
+  if (document.body.classList.contains("adm")) corpo.responsavel_id = $("#ev-resp").value ? Number($("#ev-resp").value) : null;   // v0.8.9: só o administrador passa a tarefa a alguém
   if (!$("#ev-id").value && $("#ev-calculo").value) corpo.calculo = JSON.parse($("#ev-calculo").value);
   const id = $("#ev-id").value;
   try {
@@ -1679,16 +1744,40 @@ $("#b-user").onclick = () => abrirPop($("#b-user"), [
 $("#b-adm").onclick = () => abrirPop($("#b-adm"), [{ rot: "Equipe", fn: () => irPara("equipe") }, { rot: "Servidor e backup", fn: () => irPara("servidor") }, { rot: "Lixeira", fn: () => irPara("lixeira") }, { rot: "Configurações", fn: () => irPara("config") }]);
 $("#b-apps").onclick = () => abrirPop($("#b-apps"), APPS.length ? APPS.map(a => ({ rot: a.nome + " ↗", url: a.url })) : [{ rot: "Nenhum app configurado", fn: () => {} }]);
 
-// envelope: pedidos de exclusão (admin), resultado dos pedidos do usuário e andamentos novos
-let MSG = { pedidos: [], meus: [], pendentes: 0, resultados: 0 };
+// envelope: pedidos de exclusão (admin), resultado dos pedidos do usuário, andamentos novos e publicações de processos não cadastrados
+let MSG = { pedidos: [], meus: [], pendentes: 0, resultados: 0, estados: {}, assinaturas: {}, nao_cadastrados: { itens: [], total: 0 } };
+let MSG_VISTAS = false;   // mostrar também os já vistos (esmaecidos)
 function novidadesLista() { return LISTA.filter(p => p.ativo && (p.novos > 0 || p.pub_novas > 0 || p.rel_novos > 0 || p.rel_pub_novas > 0)); }
+// estado de um item PARA ESTA PESSOA: "pendente" | "visto" | "oculto". Se chegou novidade depois de marcado (assinatura mudou), volta a pendente.
+function estadoMsg(chave, sig) { const e = (MSG.estados || {})[chave]; return e && e.sig === String(sig || "") ? e.estado : "pendente"; }
+function itensMsg() {
+  const mon = [], nao = [];
+  for (const p of novidadesLista()) {
+    const sig = (MSG.assinaturas || {})[String(p.id)] || "";
+    const it = { chave: "proc:" + p.id, sig, p, est: estadoMsg("proc:" + p.id, sig) };
+    (p.monitorar ? mon : nao).push(it);
+  }
+  const nc = ((MSG.nao_cadastrados || {}).itens || []).map(x => ({ chave: "oab:" + x.limpo, sig: x.sig, x, est: estadoMsg("oab:" + x.limpo, x.sig) }));
+  return { mon, nao, nc };
+}
+function contarPendentesMsg() { const g = itensMsg(); return [...g.mon, ...g.nao, ...g.nc].filter(i => i.est === "pendente").length; }
 async function atualizarEnvelope() {
   try { MSG = await api("/api/mensagens"); } catch (e) { return; }
-  const n = (EU && EU.perfil === "admin" ? MSG.pendentes : 0) + MSG.resultados + novidadesLista().length;
+  const n = (EU && EU.perfil === "admin" ? MSG.pendentes : 0) + MSG.resultados + contarPendentesMsg();
   const b = $("#msg-n"); b.textContent = n > 99 ? "99+" : n; b.classList.toggle("hide", !n);
   $("#b-msg").title = n ? `Mensagens (${n} nova(s))` : "Mensagens";
   if (!$("#d-msg").open) return;
   desenharMensagens();
+}
+function blocoMsg(titulo, lista, vazio, tipo, corpoItem) {
+  const pend = lista.filter(i => i.est === "pendente"), vistos = lista.filter(i => i.est === "visto");
+  const mostrar = lista.filter(i => i.est === "pendente" || (MSG_VISTAS && i.est === "visto"));
+  let h = `<div class="acoes" style="justify-content:space-between;margin-top:14px"><h4 style="margin:0">${titulo} (${pend.length}${vistos.length ? " pendente(s) · " + vistos.length + " visto(s)" : ""})</h4><span class="acoes">`
+    + (pend.length ? `<button class="b sm sec" type="button" data-mv-todos="${tipo}">Marcar todos como vistos</button>` : "")
+    + (vistos.length ? `<button class="b sm sec" type="button" data-mv-limpar="${tipo}">Limpar vistas da lista</button>` : "") + `</span></div>`;
+  h += mostrar.length ? mostrar.slice(0, 60).map(i => `<div class="msg-it${i.est === "visto" ? " visto" : ""}">${corpoItem(i)}</div>`).join("") : `<p class="mut">${vazio}</p>`;
+  if (mostrar.length > 60) h += `<p class="mut">Mostrando 60 de ${mostrar.length}. Marque como vistos os já tratados para ver os demais.</p>`;
+  return h;
 }
 function desenharMensagens() {
   const adm = EU && EU.perfil === "admin", h = [];
@@ -1711,21 +1800,43 @@ function desenharMensagens() {
       return `<div class="msg-it"><b>${esc(x.numero)}</b> ${x.apelido ? "— " + esc(x.apelido) : ""}<div class="mut">${st}</div></div>`;
     }).join("") + (meus.some(x => x.status === "confirmado" || x.status === "recusado") ? '<div class="acoes"><button class="b sm sec" type="button" id="msg-ciente">Ok, ciente</button></div>' : ""));
   }
-  const nov = novidadesLista();
-  h.push(`<h4 style="margin-top:14px">Novos andamentos e publicações (${nov.length} processo(s))</h4>`);
-  h.push(nov.slice(0, 60).map(p => `<div class="msg-it"><b>${esc(p.numero)}</b> ${p.apelido ? "— " + esc(p.apelido) : ""}${p.cliente ? " · " + esc(p.cliente) : ""}
-      <div class="mut">${p.novos ? p.novos + " andamento(s) novo(s)" : ""}${p.novos && p.pub_novas ? " · " : ""}${p.pub_novas ? p.pub_novas + " publicação(ões) nova(s)" : ""}${p.rel_novos || p.rel_pub_novas ? " · novidade em apenso/recurso" : ""}${p.monitorar ? "" : " · não monitorado diariamente"}</div>
-      <div class="acoes" style="margin-top:6px"><button class="b sm sec" type="button" data-pd-h="${p.id}">Abrir histórico</button></div></div>`).join("")
-    + (nov.length > 60 ? `<p class="mut">Mostrando 60 de ${nov.length}. Veja os demais em Processos, filtro "Só com novidades".</p>` : "") || '<p class="mut">Nada novo.</p>');
+  const g = itensMsg();
+  const nVistos = [...g.mon, ...g.nao, ...g.nc].filter(i => i.est === "visto").length;
+  const detalhe = p => `${p.novos ? p.novos + " andamento(s) novo(s)" : ""}${p.novos && p.pub_novas ? " · " : ""}${p.pub_novas ? p.pub_novas + " publicação(ões) nova(s)" : ""}${p.rel_novos || p.rel_pub_novas ? " · novidade em apenso/recurso" : ""}`;
+  const cabProc = p => `<b>${esc(p.numero)}</b> ${p.apelido ? "— " + esc(p.apelido) : ""}${p.cliente ? " · " + esc(p.cliente) : ""}`;
+  const btnVisto = i => i.est === "visto" ? `<button class="b sm sec" type="button" data-mv="${esc(i.chave)}" data-sig="${esc(i.sig)}" data-est="pendente">Voltar a pendente</button>`
+    : `<button class="b sm sec" type="button" data-mv="${esc(i.chave)}" data-sig="${esc(i.sig)}" data-est="visto">Marcar como visto</button>`;
+  h.push(blocoMsg("Publicações de processos NÃO cadastrados", g.nc, "Nenhuma publicação nova de processo fora do cadastro.", "nc", i => `<b>${esc(i.x.numero)}</b> <span class="tag">não cadastrado</span>
+      <div class="mut">${[`${i.x.n_pubs} publicação(ões) nova(s), a última em ${fmt(i.x.ultima)}`, i.x.tipo_com, i.x.tribunal, i.x.orgao, i.x.classe].filter(Boolean).map(esc).join(" · ")}<br>Chegou pelo filtro: ${esc(i.x.filtros || "")}</div>
+      <div class="acoes" style="margin-top:6px"><button class="b sm" type="button" data-nc-cad="${esc(i.x.limpo)}">Cadastrar e monitorar</button>${btnVisto(i)}</div>`));
+  h.push(blocoMsg("Processos cadastrados, NÃO monitorados diariamente, com novidade", g.nao, "Nada novo.", "nao", i => `${cabProc(i.p)} <span class="tag">não monitorado</span>
+      <div class="mut">${detalhe(i.p)} · só chegou por publicação de um filtro; não é consultado todo dia</div>
+      <div class="acoes" style="margin-top:6px"><button class="b sm" type="button" data-mon="${i.p.id}">Monitorar</button><button class="b sm sec" type="button" data-pd-h="${i.p.id}">Abrir histórico</button>${btnVisto(i)}</div>`));
+  h.push(blocoMsg("Novos andamentos e publicações (processos monitorados)", g.mon, "Nada novo.", "mon", i => `${cabProc(i.p)}
+      <div class="mut">${detalhe(i.p)}</div>
+      <div class="acoes" style="margin-top:6px"><button class="b sm sec" type="button" data-pd-h="${i.p.id}">Abrir histórico</button>${btnVisto(i)}</div>`));
+  if (nVistos) h.push(`<label class="acoes" style="margin-top:12px"><input type="checkbox" id="msg-ver-vistas" style="width:auto" ${MSG_VISTAS ? "checked" : ""}> Mostrar também os já vistos (${nVistos})</label>`);
+  h.push('<p class="mut" style="margin-top:8px">“Visto” e “Limpar” valem só para você e não apagam nada do processo: andamentos e publicações continuam no histórico. Se chegar novidade depois, o item volta a aparecer.</p>');
   $("#msg-corpo").innerHTML = h.join("");
 }
+async function msgEstado(itens, estado) { await api("/api/mensagens/estado", "POST", { itens: itens.map(i => ({ chave: i.chave, sig: i.sig })), estado }); await atualizarEnvelope(); }
 async function abrirMensagens() { await atualizarEnvelope(); desenharMensagens(); if (!$("#d-msg").open) $("#d-msg").showModal(); }
 $("#b-msg").onclick = abrirMensagens;
 $("#msg-x").onclick = () => $("#d-msg").close();
+$("#msg-corpo").onchange = e => { if (e.target.id === "msg-ver-vistas") { MSG_VISTAS = e.target.checked; desenharMensagens(); } };
 $("#msg-corpo").onclick = async e => {
   const b = e.target.closest("button"); if (!b) return;
   try {
     if (b.dataset.pdH) { $("#d-msg").close(); abrirHistorico(Number(b.dataset.pdH)); return; }
+    if (b.dataset.mv) { await msgEstado([{ chave: b.dataset.mv, sig: b.dataset.sig }], b.dataset.est); return; }
+    if (b.dataset.mvTodos) { const g = itensMsg(); await msgEstado((g[b.dataset.mvTodos] || []).filter(i => i.est === "pendente"), "visto"); return; }
+    if (b.dataset.mvLimpar) { const g = itensMsg(); await msgEstado((g[b.dataset.mvLimpar] || []).filter(i => i.est === "visto"), "oculto"); return; }
+    if (b.dataset.mon) { if (await pedirMonitorar([Number(b.dataset.mon)])) { await carregarLista(); await atualizarEnvelope(); } return; }
+    if (b.dataset.ncCad) {
+      const r = await addProcessos({ numeros: cnjMask(b.dataset.ncCad), monitorar: true });
+      aviso(r.lixeira_msg ? r.lixeira_msg : r.adicionados.length ? "Processo cadastrado e em monitoramento; consulta na fila." : (r.repetidos.length ? "Processo já cadastrado." : "Não foi possível cadastrar: " + (r.invalidos[0]?.motivo || "número inválido")));
+      await carregarLista(); await atualizarEnvelope(); return;
+    }
     if (b.id === "msg-ciente") { await api("/api/pedidos-exclusao/ciencia", "POST", {}); await atualizarEnvelope(); return; }
     if (b.dataset.pd) {
       const ac = b.dataset.ac; let obs = "";

@@ -62,7 +62,7 @@ def _tem(q, *campos):
     return not q or any(q in (c or "").lower() for c in campos)
 
 
-def linha(b, pid, fontes=None, de=None, ate=None, q="", antes=None, limite=40):
+def linha(b, pid, fontes=None, de=None, ate=None, q="", antes=None, limite=40, somente=None):
     """Itens do histórico (mais novos primeiro). `antes`: cursor devolvido na página anterior. Devolve (itens, proximo)."""
     limite = max(1, min(int(limite or 40), MAX_LIMITE))
     fontes = [f for f in (fontes or FONTES) if f in FONTES] or list(FONTES)
@@ -105,7 +105,8 @@ def linha(b, pid, fontes=None, de=None, ate=None, q="", antes=None, limite=40):
     if "evento" in fontes:
         for e in b._linhas("SELECT e.*, t.nome AS tipo_nome, t.cor AS tipo_cor, "
                            "(SELECT u.nome FROM usuarios u WHERE u.id=e.responsavel_id) AS responsavel_nome "
-                           "FROM eventos e JOIN tipos_evento t ON t.id=e.tipo_id WHERE e.processo_id=?", (pid,)):
+                           "FROM eventos e JOIN tipos_evento t ON t.id=e.tipo_id WHERE e.processo_id=?" + ("" if somente is None else " AND e.responsavel_id=?"),
+                           (pid,) if somente is None else (pid, int(somente))):
             quando = e["data"] + "T" + ((e["hora"] or "00:00") + ":00")
             if _dentro(quando, de, ate) and _tem(q, e["titulo"], e["descricao"], e["local"]):
                 itens.append({"fonte": "evento", "id": e["id"], "quando": quando, "titulo": e["titulo"], "texto": (e["descricao"] or "")[:TEXTO_MAX],
@@ -131,12 +132,13 @@ def linha(b, pid, fontes=None, de=None, ate=None, q="", antes=None, limite=40):
     return pagina, proximo
 
 
-def contagens(b, pid):
+def contagens(b, pid, somente=None):
     c = lambda sql: b.conn.execute(sql, (pid,)).fetchone()[0]  # noqa: E731
     with b.lock:
         return {"andamento": c("SELECT COUNT(*) FROM movimentos WHERE processo_id=?"),
                 "publicacao": c("SELECT COUNT(DISTINCT grupo) FROM publicacoes WHERE processo_id=?"),
-                "evento": c("SELECT COUNT(*) FROM eventos WHERE processo_id=?"),
+                "evento": (c("SELECT COUNT(*) FROM eventos WHERE processo_id=?") if somente is None else
+                   b.conn.execute("SELECT COUNT(*) FROM eventos WHERE processo_id=? AND responsavel_id=?", (pid, int(somente))).fetchone()[0]),
                 "anotacao": c("SELECT COUNT(*) FROM anotacoes WHERE processo_id=?")}
 
 

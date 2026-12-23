@@ -396,20 +396,26 @@ def _enriquecer(linhas, hoje):
     return linhas
 
 
-def obter(b, eid, hoje=None):
+def obter(b, eid, hoje=None, somente=None):
+    """somente: id de usuário; se dado, só devolve o evento se ele for o responsável (v0.8.9: usuário comum só vê as suas tarefas)."""
     hoje = hoje or dt.date.today().isoformat()
     r = b._linhas(_SEL.format(resp=_nome_resp(b)) + "WHERE e.id=?", (eid,))
     if not r:
+        return None
+    if somente is not None and r[0].get("responsavel_id") != int(somente):
         return None
     e = _enriquecer(r, hoje)[0]
     e["log"] = b._linhas("SELECT quando, por, acao, detalhe FROM eventos_log WHERE evento_id=? ORDER BY id DESC", (eid,))
     return e
 
 
-def listar(b, de=None, ate=None, processo=None, tipos=None, resps=None, situacao="ativos", q="", hoje=None, limite=MAX_LISTA):
-    """resps: lista com ids (int) e/ou 'sem'. tipos: lista de ids."""
+def listar(b, de=None, ate=None, processo=None, tipos=None, resps=None, situacao="ativos", q="", hoje=None, limite=MAX_LISTA, somente=None):
+    """resps: lista com ids (int) e/ou 'sem'. tipos: lista de ids. somente: id de usuário — só as tarefas dele (v0.8.9)."""
     hoje = hoje or dt.date.today().isoformat()
     onde, args = ["1=1"], []
+    if somente is not None:
+        onde.append("e.responsavel_id=?")
+        args.append(int(somente))
     if de:
         onde.append("e.data>=?")
         args.append(_data(de, "Data inicial"))
@@ -470,10 +476,11 @@ def resumo(b, hoje=None, resp=None, cliente=None):
             "lista": [{k: e[k] for k in campos} for e in lista]}
 
 
-def contagem(b, hoje=None):
-    """Selo da aba Calendário: eventos abertos vencidos e de hoje (todos os responsáveis)."""
+def contagem(b, hoje=None, somente=None):
+    """Selo da aba Calendário: eventos abertos vencidos e de hoje (todos os responsáveis, ou só `somente`)."""
     hoje = hoje or dt.date.today().isoformat()
-    r = b.conn.execute("SELECT SUM(data<?), SUM(data=?) FROM eventos WHERE situacao='aberto'", (hoje, hoje)).fetchone()
+    ext, args = ("", ()) if somente is None else (" AND responsavel_id=?", (int(somente),))
+    r = b.conn.execute("SELECT SUM(data<?), SUM(data=?) FROM eventos WHERE situacao='aberto'" + ext, (hoje, hoje, *args)).fetchone()
     return {"vencidos": r[0] or 0, "hoje": r[1] or 0}
 
 

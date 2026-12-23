@@ -10,6 +10,7 @@ Registro mantido para retomar o projeto sem perder o contexto. Última atualiza�
 ## Entregue
 - v0.8.3 — marcação de penhora facilitada. v0.8.3.1 — CNJ instável não vira erro em massa; reincidentes no fim da fila; log baixável.
 - v0.8.4 — processos relacionados (apenso, recurso, correlato): vínculo sempre criado por pessoa; alerta ao principal (apenso/recurso, subindo a cadeia); correlato só guarda relação e link; auditoria com data e hora; vínculo sobrevive a arquivamento/remoção.
+- v0.8.9 — agenda por tarefa (visibilidade no servidor), calendário Dia/Semana, envelope (não cadastrado/não monitorado, visto por usuário). Próxima: v0.8.10.
 - v0.8.8 — lixeira de 30 dias (processos e compromissos; pergunta restaurar/recadastrar), aba Carga de trabalho (agenda prevista + relatório do passado, CSV e PDF), LEIA-ME do pacote sem instalador.
 - v0.8.7.1 — partes no evento, botão Voltar (+ navegador/Android), aba Servidor e backup.
 - v0.8.7 — servidor: iniciar-servidor.bat com reinício, tarefa agendada ao entrar no Windows, /saude + e-mail (backup atrasado, sem consultas, reinício sem aviso), endereços permitidos, migração (exportar/restaurar), conferência do backup, PWA. NÃO testado no Windows real.

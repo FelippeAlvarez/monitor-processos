@@ -10,6 +10,7 @@ import historico
 import partes
 import risco
 import pedidos
+import mensagens
 import lixeira
 import vinculos
 import agrupar
@@ -183,6 +184,7 @@ class Banco:
         vinculos.migrar(self)
         pedidos.migrar(self)
         lixeira.migrar(self)
+        mensagens.migrar(self)
         self._migrar_link()
 
     def _migrar_link(self):

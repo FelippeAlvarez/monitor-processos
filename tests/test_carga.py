@@ -104,8 +104,9 @@ class Carga(Base):
         e5 = self.ev(dia(5), self.um, titulo="Futuro")
         e6 = self.ev(dia(-12), self.uc, self.aud, titulo="Do chefe")
         e7 = self.ev(dia(-400), self.um, titulo="Fora do período")
-        for e in (e1, e2, e6, e7):
+        for e in (e1, e2, e7):
             self.sit(e, "concluido", "maria")
+        self.sit(e6, "concluido", "adm")   # v0.8.9: a Maria só mexe nas tarefas dela
         self.sit(e4, "cancelado")
         quando = lambda n: (dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=n, hours=-0)).strftime("%Y-%m-%dT12:00:00Z")  # noqa: E731
         with self.b.lock:   # datas de conclusão controladas (a API grava "agora")
