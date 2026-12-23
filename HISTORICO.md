@@ -96,6 +96,8 @@ Este arquivo existe para que qualquer sessão nova (ou pessoa) retome o trabalho
 
 - 23/12/2026 — Comarcas: "Tabela de comarcas incompleta: permita a edição manual e a verificação de informação no DJEN". Cabeçalho: "coloque na parte de configurações pelo Admin local para editar esses dados e fazer upload de arquivo do logo" (já existia desde a v0.8.10: Configurações > Dados do escritório).
 
+- 23/12/2026 — Nome da pasta do pacote: "O nome da pasta mãe, após instalação, deve ser monitor-processos. Nesse último, veio MonitorProcessos e não substituiu a outra pasta". Regra: a pasta raiz dentro do .zip é SEMPRE `monitor-processos` (minúsculas, com hífen), em todas as versões.
+
 ## 6. Pendências do usuário
 000000. Testar a v0.8.11: Configurações > Comarcas (nomear os códigos sem nome, usar "Verificar no DJEN agora") e as estatísticas na tela inicial.
 00000. Testar a v0.8.10: preencher Dados do escritório (Configurações), conferir o visual do cabeçalho, gerar um relatório e uma pauta, abrir o .xlsx no Excel e imprimir em PDF. Informar se a tabela de comarcas (parcial) precisa ser completada com a página oficial do TJRJ.

@@ -79,7 +79,9 @@ e envie ao responsavel pelo programa.
 1. Feche a janela preta do Monitor.
 2. Faca um backup (item 6). Se o computador for outro, copie tambem a
    pasta "dados" para um lugar seguro.
-3. Extraia o .zip novo e copie TUDO para dentro da pasta antiga, escolhendo
+3. Extraia o .zip novo. Dentro dele ha sempre uma pasta chamada
+   "monitor-processos" (o nome nunca muda). Copie TUDO o que esta nessa pasta
+   para dentro da pasta antiga, escolhendo
    "Substituir os arquivos no destino".
    A pasta "dados" (seus processos, usuarios e configuracoes) NAO vem no
    .zip e, por isso, NAO e substituida. Nunca apague a pasta "dados".
