@@ -7,7 +7,7 @@ Este arquivo existe para que qualquer sessão nova (ou pessoa) retome o trabalho
 - Titular (copyright): Felippe Alvarez de Sá. Licença: proprietária (arquivo LICENSE).
 - Onde roda: hoje no PC do titular (`iniciar.bat`, celular na mesma rede: `iniciar-celular.bat`, porta 8765). Plano: computador Windows do escritório, sempre ligado, como servidor único.
 - Repositório: github.com/FelippeAlvarez/monitor-processos (público — por isso nada de dados de clientes aqui).
-- **Versão atual: 0.8.10** (arquivo `sobre.json`, campo `versao`; também README e MANUAL).
+- **Versão atual: 0.8.11** (arquivo `sobre.json`, campo `versao`; também README e MANUAL).
 
 ## 2. Como retomar
 1. Ler este arquivo, depois `ROTEIRO.md` (decisões e pendências detalhadas) e a seção final do `MANUAL.md`.
@@ -32,6 +32,8 @@ Este arquivo existe para que qualquer sessão nova (ou pessoa) retome o trabalho
 | `lixeira.py` | lixeira de 30 dias (processos e compromissos; cópia por chaves estrangeiras; restaurar, descartar, expirar) |
 | `agenda.py` (v0.8.9.1) | tabela `evento_visivel` + coluna `visivel_todos`: quem enxerga cada tarefa |
 | `foros.py` (v0.8.10) | comarca/foro pelo número CNJ (TJRJ; tabela PARCIAL de 14 códigos conferidos; o que não consta fica em branco, nunca é chutado) |
+| `estatisticas.py` (v0.8.11) | estatísticas da carteira (por cliente, por classe, cadastrados e encerrados por mês); coluna `arquivado_em` |
+| `foros.py` (v0.8.11) | acrescenta: tabela `foros_manual` editável pelo administrador (prioridade sobre a oficial) e pistas do DJEN/DataJud |
 | `xlsx.py` (v0.8.10) | gerador de .xlsx só com a biblioteca padrão |
 | `relatorios.py` (v0.8.10) | relatório de processos personalizável (colunas, filtros, modelos salvos) |
 | `pauta.py` (v0.8.10) | pauta de audiências e diligências externas (tipos que exigem presença, modalidade, conflito de horário) |
@@ -59,6 +61,7 @@ Este arquivo existe para que qualquer sessão nova (ou pessoa) retome o trabalho
 | 30/11/2026 | 0.8.4–0.8.5 | Processos relacionados; sugestões de vínculo e relatório de diagnóstico |
 | 01/12/2026 | 0.8.6 | Modo celular; DJEN e filtros diários por padrão |
 | 09/12/2026 | 0.8.6.1 | Tamanho do texto (A−/A+) e contador "acompanhar" no risco de penhora |
+| 23/12/2026 | 0.8.11 | Estatísticas na tela inicial (só administrador; gráficos SVG); data de arquivamento passa a ser registrada; Configurações > Comarcas: o administrador completa/corrige o foro por código, com pistas do DJEN (já coletado e consulta na hora) e do DataJud. NÃO testado: consulta ao DJEN com dados reais para comarca, Windows, Android |
 | 23/12/2026 | 0.8.10 | Dados do processo (ajuizamento via DataJud ou manual, valor da causa manual, foro pelo número, dias sem movimentação); Dados do escritório (cabeçalho de relatórios); aba Relatórios (processos com colunas/filtros/modelos; pauta de audiências e diligências), Excel e PDF por impressão; modalidade do compromisso e tipo "exige presença". NÃO testado: DataJud real, Windows, Android, impressão real |
 | 23/12/2026 | 0.8.9.1 | Tarefa visível para todos e/ou várias pessoas (quem recebe só consulta); admin vê tudo; concluída continua na agenda com título riscado/etiqueta e pode ser editada, reaberta e excluída; responsável também pode excluir. Testes e tela simulada OK; NÃO testado: Windows, Android real |
 | 23/12/2026 | 0.8.9 | Agenda por tarefa (admin responsável pelos processos e passa tarefas; usuário comum só vê as dele, no servidor); calendário em lista Dia/Semana com navegação, atrasados e impressão; envelope com não cadastrado (Cadastrar e monitorar), não monitorado (Monitorar) e visto/limpar por usuário. Testes automáticos e tela simulada OK; NÃO testado: Windows, Android real, DJEN real, impressão real |
@@ -91,7 +94,10 @@ Este arquivo existe para que qualquer sessão nova (ou pessoa) retome o trabalho
 - 16/12/2026 — Servidor: "Iremos gerar o teste em um computador que não será o servidor definitivo… De qualquer modo, temos que ter como mudar o servidor, caso haja troca do PC". Logo a v0.8.7 deve incluir mudança de servidor (exportar e restaurar dados e configuração de forma guiada).
 - 16/12/2026 — Repositório: "Processos judiciais são públicos como regra. Só quando estão em segredo de justiça que passam a ser sigilosos… Mantenha o repositório público por enquanto." Decisão do titular; os números antigos ficam no histórico do Git. Ressalva registrada: processos em segredo de justiça, nomes de clientes e dados de acesso nunca devem entrar no repositório.
 
+- 23/12/2026 — Comarcas: "Tabela de comarcas incompleta: permita a edição manual e a verificação de informação no DJEN". Cabeçalho: "coloque na parte de configurações pelo Admin local para editar esses dados e fazer upload de arquivo do logo" (já existia desde a v0.8.10: Configurações > Dados do escritório).
+
 ## 6. Pendências do usuário
+000000. Testar a v0.8.11: Configurações > Comarcas (nomear os códigos sem nome, usar "Verificar no DJEN agora") e as estatísticas na tela inicial.
 00000. Testar a v0.8.10: preencher Dados do escritório (Configurações), conferir o visual do cabeçalho, gerar um relatório e uma pauta, abrir o .xlsx no Excel e imprimir em PDF. Informar se a tabela de comarcas (parcial) precisa ser completada com a página oficial do TJRJ.
 0000. Testar a v0.8.9 e a v0.8.9.1 (compartilhar tarefa, concluída riscada) (usuário comum vê só as tarefas dele; calendário Dia/Semana; envelope). Ponto aberto: o 'responsável' do PROCESSO (cartão Equipe do início) ainda existe e não foi removido — decidir se some. Compromissos antigos sem responsável ficam invisíveis ao usuário comum.
 000. Testar a v0.8.8 (lixeira: excluir e restaurar; recadastrar número da lixeira; aba Carga de trabalho; CSV e impressão em PDF) com dados reais, além do teste abaixo.

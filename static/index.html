@@ -80,7 +80,7 @@
   .brr { display:flex; align-items:center; gap:8px; margin:5px 0; font-size:calc(14px * var(--e)); } .brr .rot { width:92px; flex:none; color:var(--mut); } .brr .tr { flex:1; background:var(--bd); border-radius:99px; height:10px; overflow:hidden; display:flex; } .brr .tr i { display:block; height:10px; } .brr .v { width:48px; text-align:right; flex:none; font-variant-numeric:tabular-nums; }
   .lst { list-style:none; margin:8px 0 0; padding:0; } .lst li { padding:7px 0; border-top:1px solid var(--bd); font-size:calc(14px * var(--e)); cursor:pointer; } .lst li:first-child { border-top:0; } .lst li:hover { background:color-mix(in srgb,var(--ac) 7%,transparent); }
   .lst .t { display:flex; justify-content:space-between; gap:8px; } .lst .mut { font-size:calc(13px * var(--e)); }
-  #i-serie svg { width:100%; height:auto; display:block; } #i-serie text { fill:var(--mut); font-size:calc(12px * var(--e)); font-family:inherit; }
+  #i-serie svg, #est-mensal svg { width:100%; height:auto; display:block; } #i-serie text, #est-mensal text { fill:var(--mut); font-size:calc(12px * var(--e)); font-family:inherit; }
   .lg-pt { display:inline-block; width:10px; height:10px; border-radius:2px; margin:0 3px 0 10px; vertical-align:-1px; }
   table.mini { width:100%; border-collapse:collapse; font-size:calc(14px * var(--e)); margin-top:6px; } table.mini th { text-align:left; color:var(--mut); font-weight:500; padding:4px 6px 4px 0; } table.mini td { padding:5px 6px 5px 0; border-top:1px solid var(--bd); } table.mini td.n, table.mini th.n { text-align:right; }
   .d-info { --c:var(--ac); } .d-warn { --c:var(--warn); } .d-err { --c:var(--err); } .d-ok { --c:var(--ok); }
@@ -540,6 +540,17 @@ Esta ferramenta é apenas apoio: <b>não substitui a conferência no tribunal, a
     <div class="card"><b>Equipe</b> <span class="mut">(processos monitorados e publicações novas por responsável)</span><div id="i-resp"></div></div>
     <div class="card"><b>Atenção</b><div id="i-aten"></div></div>
   </div>
+  <div class="card so-adm" id="i-est">
+    <div class="acoes" style="justify-content:space-between;align-items:end"><b>Estatísticas da carteira</b>
+      <span class="acoes"><span><label for="est-sit">Processos</label><select id="est-sit"><option value="ativos">Ativos</option><option value="todos">Todos</option><option value="arquivados">Arquivados</option></select></span>
+      <span><label for="est-mes">Meses</label><select id="est-mes"><option value="6">6</option><option value="12" selected>12</option><option value="24">24</option></select></span></span></div>
+    <div class="grid2 gi" style="margin-top:8px">
+      <div><b>Por cliente</b> <span class="mut" id="est-ncli"></span><div id="est-cli"></div></div>
+      <div><b>Por tipo / classe</b> <span class="mut" id="est-ncla"></span><div id="est-cla"></div></div>
+    </div>
+    <b style="display:block;margin-top:14px">Cadastrados e encerrados por mês</b> <span class="mut" id="est-leg"></span><div id="est-mensal"></div>
+    <p class="mut" style="font-size:calc(13px * var(--e))">"Cadastrados" é a data em que o processo entrou no programa (não a do ajuizamento). "Encerrados" é a data em que foi arquivado no programa, registrada só desde a v0.8.11. Tipo/classe vem do DataJud; processo ainda não consultado fica "sem classe informada".</p>
+  </div>
   <p class="mut" style="font-size:calc(13px * var(--e))">Os números contam só processos ativos. Publicações iguais enviadas a várias partes contam uma vez. Andamentos vêm do DataJud (com defasagem); o gráfico usa a data do andamento/da disponibilização.</p>
 </section>
 <section id="t-relatorios" class="hide">
@@ -940,6 +951,11 @@ Esta ferramenta é apenas apoio: <b>não substitui a conferência no tribunal, a
   </div>
 </section>
 <section id="t-config" class="hide">
+  <div class="card so-adm" id="foro-card">
+    <h3 style="margin-top:0">Comarcas / foros dos processos</h3>
+    <p class="mut">O foro sai do código no número do processo (os quatro últimos dígitos). A tabela oficial embutida é parcial (só TJRJ). Aqui você completa ou corrige à mão: vale para todos os processos com o mesmo código. As pistas vêm das publicações do DJEN já coletadas, do órgão julgador do DataJud e, se você clicar, de uma consulta ao DJEN feita agora. São só pistas: confira antes de salvar.</p>
+    <div id="foro-lista"></div>
+  </div>
   <div class="card" id="esc-card">
     <h3 style="margin-top:0">Dados do escritório</h3>
     <p class="mut">Aparecem no cabeçalho dos relatórios e das impressões (mesmo modelo do app Cálculos de Cobrança). Em branco, os relatórios saem só com o título do programa.</p>
@@ -1472,6 +1488,65 @@ $("#esc-salvar").onclick = async () => {
       endereco: $("#esc-end").value, email: $("#esc-mail").value, site: $("#esc-site").value, ...ESCR_LOGO });
     $("#esc-msg").textContent = "Salvo."; desenharPreviaEsc();
   } catch (e) { $("#esc-msg").textContent = ""; aviso(e.message); }
+};
+
+
+
+// ---- estatísticas (v0.8.11, só administrador)
+function mensalSvg(ms, novos, enc) {
+  const W = 560, H = 190, pb = 24, pt = 16, px = 12, n = ms.length, max = Math.max(1, ...novos, ...enc), gw = (W - 2 * px) / n, bw = Math.min(16, Math.max(2, gw / 2.6)), alt = v => (H - pb - pt) * v / max;
+  let g = `<line x1="0" x2="${W}" y1="${H - pb}" y2="${H - pb}" stroke="var(--bd)"/>`;
+  ms.forEach((m, i) => {
+    const cx = px + gw * i + gw / 2, r = m.slice(5, 7) + "/" + m.slice(2, 4), a = alt(novos[i]), c = alt(enc[i]);
+    g += `<rect x="${cx - bw - 1}" y="${H - pb - a}" width="${bw}" height="${a}" rx="2" fill="var(--movcor)"><title>${r}: ${novos[i]} cadastrado(s)</title></rect>`;
+    g += `<rect x="${cx + 1}" y="${H - pb - c}" width="${bw}" height="${c}" rx="2" fill="var(--pubcor)"><title>${r}: ${enc[i]} encerrado(s)</title></rect>`;
+    if (novos[i] && n <= 14) g += `<text x="${cx - bw / 2 - 1}" y="${H - pb - a - 3}" text-anchor="middle">${novos[i]}</text>`;
+    if (enc[i] && n <= 14) g += `<text x="${cx + bw / 2 + 1}" y="${H - pb - c - 3}" text-anchor="middle">${enc[i]}</text>`;
+    if (i % Math.max(1, Math.ceil(n / 12)) === 0) g += `<text x="${cx}" y="${H - 7}" text-anchor="middle">${r}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Processos cadastrados e encerrados por mês">${g}</svg>`;
+}
+async function carregarEstatisticas() {
+  if (!EU || EU.perfil !== "admin") return;
+  try {
+    const d = await api("/api/estatisticas?" + new URLSearchParams({ situacao: $("#est-sit").value, meses: $("#est-mes").value }));
+    $("#est-cli").innerHTML = barras(d.por_cliente, "var(--ac)") || '<p class="mut">Sem dados.</p>'; $("#est-ncli").textContent = `(${d.n_clientes} cliente(s), ${d.total} processo(s))`;
+    $("#est-cla").innerHTML = barras(d.por_classe, "var(--ac)") || '<p class="mut">Sem dados.</p>'; $("#est-ncla").textContent = `(${d.n_classes} tipo(s))`;
+    $("#est-mensal").innerHTML = mensalSvg(d.meses, d.novos, d.encerrados);
+    $("#est-leg").innerHTML = `<span style="color:var(--movcor)">■</span> cadastrados · <span style="color:var(--pubcor)">■</span> encerrados` + (d.arquivados_sem_data ? ` · ${d.arquivados_sem_data} arquivado(s) antes da v0.8.11, sem data` : "");
+  } catch (e) { /* painel opcional */ }
+}
+$("#est-sit").onchange = $("#est-mes").onchange = carregarEstatisticas;
+
+// ---- comarcas editáveis (v0.8.11)
+const FORO_NOME_TRIB = j => ({ "8.19": "TJRJ" }[j] || ("J" + j));
+async function carregarForos() {
+  if (EU.perfil !== "admin") return;
+  try {
+    const d = await api("/api/foros"), el = $("#foro-lista");
+    if (!d.foros.length) { el.innerHTML = '<p class="mut">Nenhum processo cadastrado ainda.</p>'; return; }
+    const pistas = (lista, rot) => lista.length ? `<div class="mut" style="font-size:.85em">${rot}: ` + lista.map(x => `<a href="#" data-usar="${esc(x.sugestao || x.orgao)}" title="Usar no campo">${esc(x.orgao)}</a> (${x.n})`).join(" · ") + "</div>" : "";
+    el.innerHTML = '<div class="mut" style="margin-bottom:6px">Fonte da tabela embutida: ' + esc(d.fonte) + "</div>" + d.foros.map(f => `<div class="foro-lin" data-ch="${f.chave}" style="border-top:1px solid var(--bd,#ddd);padding:8px 0">
+      <div class="acoes" style="align-items:end"><div><b>${f.chave.replace(/^(\d)\.(\d\d)\./, "$1.$2 · ")}</b> <span class="mut">${f.n} processo(s) · ${f.origem === "manual" ? "informado por você" : f.origem === "oficial" ? "tabela oficial" : "sem nome"}</span></div>
+      <div><label>Nome do foro/comarca</label><input class="foro-nome" maxlength="80" value="${esc(f.nome)}" style="min-width:260px"></div>
+      <button class="b sm" type="button" data-fs>Salvar</button>
+      ${f.origem === "manual" ? '<button class="b sm sec" type="button" data-fr>Remover meu nome</button>' : ""}
+      <button class="b sm sec" type="button" data-fd>Verificar no DJEN agora</button></div>
+      ${pistas(f.djen, "Órgãos nas publicações do DJEN")}${pistas(f.datajud, "Órgão no DataJud")}<div class="mut foro-res" style="font-size:.85em"></div></div>`).join("");
+  } catch (e) { aviso(e.message); }
+}
+$("#foro-lista").onclick = async e => {
+  const lin = e.target.closest(".foro-lin"); if (!lin) return; const ch = lin.dataset.ch, inp = lin.querySelector(".foro-nome");
+  const a = e.target.closest("a[data-usar]"); if (a) { e.preventDefault(); inp.value = a.dataset.usar; inp.focus(); return; }
+  try {
+    if (e.target.closest("[data-fs]")) { await api("/api/foros", "POST", { chave: ch, nome: inp.value }); aviso("Foro salvo."); carregarForos(); }
+    else if (e.target.closest("[data-fr]")) { await api("/api/foros/" + ch, "DELETE"); aviso("Nome removido."); carregarForos(); }
+    else if (e.target.closest("[data-fd]")) {
+      const res = lin.querySelector(".foro-res"); res.textContent = "Consultando o DJEN…";
+      const r = await api("/api/foros/djen", "POST", { chave: ch });
+      res.innerHTML = r.consultados ? (r.orgaos.length ? "DJEN informa: " + r.orgaos.map(x => `<a href="#" data-usar="${esc(x.sugestao || x.orgao)}">${esc(x.orgao)}</a> (${x.n})`).join(" · ") : "O DJEN não devolveu órgão para este código.") + (r.erros.length ? " · erro em parte das consultas: " + esc(r.erros[0]) : "") : "Sem processo para consultar.";
+    }
+  } catch (err) { aviso(err.message); }
 };
 
 // ---- relatórios (v0.8.10): processos personalizável e pauta de diligências
@@ -2141,12 +2216,12 @@ document.querySelectorAll("#nav button[data-t]").forEach(b => b.onclick = () => 
   $("#nav-mais").classList.toggle("mais-on", !document.querySelector(`#nav button[data-t="${pai}"]`).classList.contains("pri")); fecharMais(); fecharPop(); window.scrollTo(0, 0);
   desenharSubnav(b.dataset.t);
   document.querySelectorAll("main > section").forEach(s => s.classList.toggle("hide", s.id !== "t-" + b.dataset.t));
-  if (b.dataset.t === "inicio") carregarDashboard();
+  if (b.dataset.t === "inicio") { carregarDashboard(); carregarEstatisticas(); }
   if (b.dataset.t === "gestao") carregarGestao();
   if (b.dataset.t === "calendario") carregarCalendario();
   if (b.dataset.t === "historico") carregarHistorico();
   if (b.dataset.t === "penhora") { carregarPenhora(); carregarSugestoes(); }
-  if (b.dataset.t === "config") { carregarConfig(); carregarEscritorio().then(desenharEscritorioForm); }
+  if (b.dataset.t === "config") { carregarConfig(); carregarEscritorio().then(desenharEscritorioForm); carregarForos(); }
   if (b.dataset.t === "equipe") carregarEquipe();
   if (b.dataset.t === "lixeira") carregarLixeira();
   if (b.dataset.t === "carga") carregarCarga();
@@ -3333,7 +3408,7 @@ $("#b-aud").onclick = () => carregarAuditoria().catch(e => aviso(e.message));
   $("#usr-nome").textContent = EU.nome + (EU.perfil === "admin" ? " (administrador)" : "");
   $("#usr").classList.remove("hide");
   if (EU.trocar_senha) { abrirSenha(true); return; }
-  await carregarEscritorio(); await carregarLista(); await status(); carregarDashboard(); desenharSubnav("inicio"); navIniciar(); avisoDeEntrada();
+  await carregarEscritorio(); await carregarLista(); await status(); carregarDashboard(); carregarEstatisticas(); desenharSubnav("inicio"); navIniciar(); avisoDeEntrada();
   setInterval(status, 4000); setInterval(async () => { await carregarLista(); atualizarEnvelope(); }, 30000);
   setInterval(() => { if (!$("#t-inicio").classList.contains("hide") && !document.hidden) carregarDashboard(); }, 30000);
 })();

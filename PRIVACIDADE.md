@@ -41,6 +41,8 @@ POLÍTICA DE PRIVACIDADE — MONITOR DE PROCESSOS
 
 6-B. Envelope e agenda (v0.8.9/0.8.9.1). Cada tarefa guarda também quais usuários podem enxergá-la. Guarda, por usuário, só quais itens do envelope ele marcou como visto/limpou (número interno do item e data); isso não altera processo, andamento nem publicação. Usuário comum não enxerga tarefas de outras pessoas.
 
+6-D. Estatísticas e comarcas (v0.8.11). As estatísticas são calculadas na hora a partir do banco local e só o administrador as vê. A coluna "data de arquivamento" guarda apenas o dia. A tabela de comarcas guarda código, nome, quem editou e quando. A verificação "no DJEN agora" consulta o DJEN (já usado pelo programa) apenas com números de processos já cadastrados, e só quando o administrador clica.
+
 6-C. Relatórios e dados do escritório (v0.8.10). Os dados do escritório (nome, documento, OAB, endereço, contato, logotipo) ficam só no arquivo de configuração local. Cada relatório gerado grava um registro de auditoria (quem, quando, quais filtros), sem o conteúdo. Os modelos salvos guardam apenas colunas e filtros. Nada é enviado a terceiros.
 
 6-A. Carga de trabalho (v0.8.8). O programa passa a somar, por usuário, compromissos atribuídos/concluídos, publicações tratadas e anotações escritas

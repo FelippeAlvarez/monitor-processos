@@ -37,6 +37,8 @@ import lixeira
 import mensagens
 import pauta
 import relatorios
+import foros
+import estatisticas
 import xlsx
 import vinculos
 import prazos
@@ -172,6 +174,13 @@ def r_dashboard(h):
     d["rodando"] = CTX.monitor.rodando
     d["progresso"] = CTX.monitor.progresso
     h.json(d)
+
+
+def r_estatisticas(h):
+    q = parse_qs(urlparse(h.path).query)
+    sit = (q.get("situacao") or ["ativos"])[0]
+    m = (q.get("meses") or ["12"])[0]
+    h.json(estatisticas.calcular(CTX.banco, sit if sit in ("ativos", "arquivados", "todos") else "ativos", int(m) if m.isdigit() else 12))
 
 
 def r_gestao(h):
@@ -1217,6 +1226,34 @@ def r_config_set(h):
 ESC_CAMPOS = (("nome", 120), ("documento", 40), ("oab", 40), ("endereco", 200), ("telefone", 60), ("email", 120), ("site", 120))
 
 
+def r_foros_get(h):
+    h.json({"foros": foros.listar(CTX.banco), "fonte": foros.FONTE})
+
+
+def r_foros_set(h):
+    c = h.corpo()
+    try:
+        foros.salvar(CTX.banco, c.get("chave"), c.get("nome"), h.usuario["nome"])
+    except ValueError as e:
+        return h.json({"erro": str(e)}, 400)
+    h.auditar("foro_salvo", f"{c.get('chave')} = {' '.join(str(c.get('nome')).split())[:80]}")
+    h.json({"ok": True})
+
+
+def r_foros_del(h, chave):
+    foros.excluir(CTX.banco, chave)
+    h.auditar("foro_removido", chave)
+    h.json({"ok": True})
+
+
+def r_foros_djen(h):
+    c = h.corpo()
+    ch = str(c.get("chave") or "")
+    if not re.fullmatch(r"\d\.\d{2}\.\d{4}", ch):
+        return h.json({"erro": "Código inválido."}, 400)
+    h.json(foros.verificar_djen(CTX.banco, ch, lambda n: dje.consultar(n, base_url=CTX.config.dados.get("dje_base_url", dje.BASE_URL))))
+
+
 def r_escritorio_get(h):
     """Dados do escritório (cabeçalho de relatórios e impressões). Qualquer usuário logado lê; só o administrador altera."""
     h.json(CTX.config.dados.get("escritorio") or {})
@@ -1690,6 +1727,7 @@ ROTAS = [
     ("POST", r"/api/visto-todos", r_visto_todos, "usu"),
     ("GET", r"/api/dashboard", r_dashboard, "usu"),
     ("GET", r"/api/gestao", r_gestao, "adm"),
+    ("GET", r"/api/estatisticas", r_estatisticas, "adm"),
     ("GET", r"/api/carga/prevista", r_carga_prevista, "usu"),
     ("GET", r"/api/carga/prevista\.csv", r_carga_prevista_csv, "usu"),
     ("GET", r"/api/carga/passado", r_carga_passado, "usu"),
@@ -1741,6 +1779,10 @@ ROTAS = [
     ("GET", r"/api/relatorios/modelos", r_rel_modelos, "usu"),
     ("POST", r"/api/relatorios/modelos", r_rel_modelo_salvar, "usu"),
     ("DELETE", r"/api/relatorios/modelos/(\d+)", r_rel_modelo_del, "usu"),
+    ("GET", r"/api/foros", r_foros_get, "adm"),
+    ("POST", r"/api/foros", r_foros_set, "adm"),
+    ("DELETE", r"/api/foros/(\d\.\d{2}\.\d{4})", r_foros_del, "adm"),
+    ("POST", r"/api/foros/djen", r_foros_djen, "adm"),
     ("GET", r"/api/escritorio", r_escritorio_get, "usu"),
     ("POST", r"/api/escritorio", r_escritorio_set, "adm"),
     ("GET", r"/api/config", r_config_get, "adm"),

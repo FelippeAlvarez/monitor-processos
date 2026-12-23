@@ -10,6 +10,7 @@ Registro mantido para retomar o projeto sem perder o contexto. Última atualiza�
 ## Entregue
 - v0.8.3 — marcação de penhora facilitada. v0.8.3.1 — CNJ instável não vira erro em massa; reincidentes no fim da fila; log baixável.
 - v0.8.4 — processos relacionados (apenso, recurso, correlato): vínculo sempre criado por pessoa; alerta ao principal (apenso/recurso, subindo a cadeia); correlato só guarda relação e link; auditoria com data e hora; vínculo sobrevive a arquivamento/remoção.
+- v0.8.11 — estatísticas da carteira (admin), comarcas editáveis com pistas do DJEN.
 - v0.8.10 — campos do processo (ajuizamento, valor da causa, foro), Dados do escritório, Relatórios (processos e pauta), Excel/PDF.
 - v0.8.9.1 — tarefa visível a todos/várias pessoas, concluída riscada e editável/excluível.
 - v0.8.9 — agenda por tarefa (visibilidade no servidor), calendário Dia/Semana, envelope (não cadastrado/não monitorado, visto por usuário). Próxima: v0.8.10.

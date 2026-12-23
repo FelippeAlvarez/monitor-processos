@@ -12,6 +12,8 @@ import risco
 import pedidos
 import mensagens
 import relatorios
+import foros
+import estatisticas
 import lixeira
 import vinculos
 import agrupar
@@ -187,6 +189,8 @@ class Banco:
         lixeira.migrar(self)
         mensagens.migrar(self)
         relatorios.migrar(self)
+        foros.migrar(self)
+        estatisticas.migrar(self)
         self._migrar_link()
 
     def _migrar_link(self):
@@ -655,8 +659,8 @@ class Banco:
             for i in range(0, len(ids), 500):
                 lote = ids[i:i + 500]
                 cur = self.conn.execute(
-                    f"UPDATE processos SET ativo=? WHERE id IN ({','.join('?' * len(lote))}) AND ativo<>?",
-                    [1 if ativo else 0, *lote, 1 if ativo else 0])
+                    f"UPDATE processos SET ativo=?, arquivado_em=? WHERE id IN ({','.join('?' * len(lote))}) AND ativo<>?",
+                    [1 if ativo else 0, "" if ativo else dt.date.today().isoformat(), *lote, 1 if ativo else 0])
                 n += cur.rowcount
             self.conn.commit()
         return n
