@@ -30,7 +30,17 @@ Registro mantido para retomar o projeto sem perder o contexto. Última atualiza�
 1. v0.8.6 — modo celular (layout; teste em aparelho real é do usuário).
 2. v0.8.7 — servidor: tarefa agendada ao iniciar o Windows, página de saúde e aviso por e-mail, backup diário, lista de Hosts permitidos, cookie Secure com HTTPS, ícone/instalação como app (PWA), instruções passo a passo.
 3. Piloto de 1 a 2 semanas com a equipe.
-4. v0.9 — segurança: 2FA, limite de tentativas de login, cookies seguros.
+4. Plano aprovado em 23/12/2026 (ordem de implementação; ver decisões em 23/12 no HISTORICO):
+   ETAPA 1 (v0.8.9) — ver e controlar o dia a dia:
+   0) Regra de visibilidade: o Admin é responsável por todos os processos e delega TAREFAS; todos veem todos os processos, mas na agenda o usuário comum só vê as tarefas que lhe competem (valer no servidor: calendário, lista, .ics, lembretes, início, processo).
+   1) Calendário em lista por Dia e por Semana (setas ‹ ›, Hoje, atrasados no topo, imprimir).
+   2) Envelope: "não monitorado" (botão Monitorar) e "não cadastrado" (botão Cadastrar); marcar visto (individual e todas); ocultar vistas sem apagar o histórico; "visto" POR USUÁRIO; separar por tipo.
+   ETAPA 2 (v0.8.10) — base de dados e relatórios: 3) guardar data de ajuizamento (DataJud) e reconsultar; valor da causa manual; foro/comarca derivado do número CNJ (tabela de fonte oficial); "consultado em" e dias sem movimentação. 4) Dados do escritório (EXIGIR o modelo de cabeçalho dos apps de vistoria/cálculos antes de começar). 5) Relatório de processos personalizável (colunas escolhidas, filtros, modelos salvos; sem coluna "responsável"). 6) Pauta de audiências/diligências externas (tipos que exigem presença, modalidade e link, conflito de horário). 7) Saída em .xlsx (sem biblioteca) e PDF pela impressão do navegador, com cabeçalho do escritório e auditoria.
+   ETAPA 3 (v0.8.11) — estatísticas na página inicial, SÓ ADMIN (gráficos em SVG): por cliente (padronizar nomes), por tipo/classe (famílias editáveis), novos por mês (data de ajuizamento), encerrados por mês (registrar data de arquivamento daqui em diante).
+   ETAPA 4 (com a v0.9 e depois do piloto): painel "A delegar" do Admin; modelos de compromissos (SÓ SUGERE O PRÓXIMO PASSO, ver decisão); captura por CPF/CNPJ do cliente (campo no cadastro gera os filtros; resultados vão para "descobertos"; só acha publicação que cita o número; taxa de acerto não testada); alerta de possível audiência em publicação sem compromisso; agenda assinável (Google/Outlook, depende de acesso remoto); relatório periódico por e-mail ao cliente.
+   ETAPA 5 (já previstas): v0.9 segurança; Leads L1–L4; conector do Claude só admin; histórico de responsável; editor de URLs dos Apps; vigia /saude.
+   Financeiro de honorários/êxito/custas/repasses NÃO entra no Monitor (será desenvolvido no app de locações ou no de Cálculos de Cobrança).
+   Dentro da etapa 4: v0.9 — segurança: 2FA, limite de tentativas de login, cookies seguros.
 5. Proposta (depois do piloto e da v0.9): Conector de leitura para o Claude (proposta de 22/12/2026, só para o administrador): pequeno conector (MCP) com token próprio, somente leitura (ex.: publicações novas, carga da equipe, vencimentos, resumo de processo). Só depois do piloto e da v0.9 (exige token e acesso seguro). Escrita (criar/alterar compromisso) só com confirmação do administrador e registro na auditoria; nunca excluir. Limitar o escopo por causa do sigilo/LGPD (dados de clientes vão ao Claude). Não testado/não iniciado.
 6. Depois do piloto (nenhuma decisão tomada): correções da aba Risco de penhora, CPF/CNPJ por cliente na penhora, sugestão de retirada por encerramento, regra "cliente sempre exequente", portal do cliente, IA local.
 
