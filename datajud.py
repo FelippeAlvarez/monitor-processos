@@ -130,6 +130,20 @@ def normalizar_data(valor):
     return s
 
 
+def _data_iso(valor):
+    """dataAjuizamento do DataJud ('2024-01-15T00:00:00.000Z' ou '20240115000000') -> 'AAAA-MM-DD' (ou '')."""
+    s = str(valor or "").strip()
+    m = re.match(r"(\d{4})-(\d{2})-(\d{2})", s) or re.match(r"(\d{4})(\d{2})(\d{2})", s)
+    if not m:
+        return ""
+    try:
+        import datetime as _dt
+        _dt.date(int(m[1]), int(m[2]), int(m[3]))
+    except ValueError:
+        return ""
+    return f"{m[1]}-{m[2]}-{m[3]}"
+
+
 def _complementos(mov):
     partes = []
     for c in mov.get("complementosTabelados") or []:
@@ -157,7 +171,9 @@ def normalizar(fontes):
             movimentos.setdefault(chave, {"chave": chave, "grau": grau, "codigo": codigo,
                                           "nome": nome, "data_hora": data, "complementos": compl})
     ordenados = sorted(movimentos.values(), key=lambda x: x["data_hora"], reverse=True)
+    ajuiz = sorted(x for x in (_data_iso(f.get("dataAjuizamento")) for f in fontes) if x)
     return {
+        "data_ajuizamento": ajuiz[0] if ajuiz else "",   # a mais antiga entre os graus
         "classe": str((principal.get("classe") or {}).get("nome") or ""),
         "orgao": str((principal.get("orgaoJulgador") or {}).get("nome") or ""),
         "ultima_atualizacao": normalizar_data(principal.get("dataHoraUltimaAtualizacao")),

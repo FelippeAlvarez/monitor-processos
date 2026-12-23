@@ -35,6 +35,9 @@ import risco
 import pedidos
 import lixeira
 import mensagens
+import pauta
+import relatorios
+import xlsx
 import vinculos
 import prazos
 import backup
@@ -203,7 +206,7 @@ def r_tipos_evento(h):
 def r_tipo_evento_add(h):
     c = h.corpo()
     try:
-        tid = agenda.criar_tipo(CTX.banco, c.get("nome"), c.get("cor"))
+        tid = agenda.criar_tipo(CTX.banco, c.get("nome"), c.get("cor"), bool(c.get("exige_presenca")))
     except agenda.ErroAgenda as e:
         return _erro_agenda(h, e)
     h.auditar("tipo_evento_criado", f"#{tid} {c.get('nome')}")
@@ -551,7 +554,7 @@ def _dados_quadro(p):
     """v0.8.2: quadro 'Dados do processo' do Histórico (partes, advogados, vara, comarca, tipo de ação, situação do monitoramento)."""
     d = {k: p.get(k) for k in ("id", "numero", "apelido", "cliente", "pasta", "alias", "classe", "orgao", "vara", "comarca", "tipo_acao",
                                "monitorar", "motivo", "motivo_obs", "posicao", "ultima_consulta", "dje_consulta", "ultima_atualizacao",
-                               "status", "dje_status", "criado_em", "responsavel_id")}
+                               "status", "dje_status", "criado_em", "responsavel_id", "numero_limpo", "data_ajuizamento", "data_ajuiz_manual", "valor_causa_cent")}
     u = CTX.banco._linhas("SELECT nome FROM usuarios WHERE id=?", (p.get("responsavel_id"),)) if p.get("responsavel_id") else []
     d["responsavel_nome"] = u[0]["nome"] if u else ""
     return partes.enriquecer(CTX.banco, [d])[0]
@@ -1211,6 +1214,124 @@ def r_config_set(h):
     h.json(CTX.config.publico())
 
 
+ESC_CAMPOS = (("nome", 120), ("documento", 40), ("oab", 40), ("endereco", 200), ("telefone", 60), ("email", 120), ("site", 120))
+
+
+def r_escritorio_get(h):
+    """Dados do escritório (cabeçalho de relatórios e impressões). Qualquer usuário logado lê; só o administrador altera."""
+    h.json(CTX.config.dados.get("escritorio") or {})
+
+
+def r_escritorio_set(h):
+    import base64 as _b64
+    c = h.corpo(limite=900_000)
+    novo = {}
+    for k, mx in ESC_CAMPOS:
+        v = " ".join(str(c.get(k) or "").split())
+        if len(v) > mx:
+            return h.json({"erro": f"{k}: no máximo {mx} caracteres."}, 400)
+        novo[k] = v
+    logo = str(c.get("logo") or "")
+    novo["logo"], novo["logoL"], novo["logoA"] = "", 0, 0
+    if logo:
+        m = re.fullmatch(r"data:image/(png|jpeg);base64,([A-Za-z0-9+/=]+)", logo)
+        if not m or len(logo) > 600_000:
+            return h.json({"erro": "O logotipo deve ser PNG ou JPG de até cerca de 400 KB."}, 400)
+        try:
+            raw = _b64.b64decode(m.group(2), validate=True)
+        except (binascii.Error, ValueError):
+            return h.json({"erro": "Logotipo inválido."}, 400)
+        if not (raw.startswith(b"\x89PNG") if m.group(1) == "png" else raw.startswith(b"\xff\xd8")):
+            return h.json({"erro": "O arquivo não é uma imagem PNG/JPG válida."}, 400)
+        try:
+            lw, la = int(c.get("logoL")), int(c.get("logoA"))
+        except (TypeError, ValueError):
+            return h.json({"erro": "Dimensões do logotipo ausentes."}, 400)
+        if not (1 <= lw <= 6000 and 1 <= la <= 6000):
+            return h.json({"erro": "Dimensões do logotipo fora do limite."}, 400)
+        novo["logo"], novo["logoL"], novo["logoA"] = logo, lw, la
+    CTX.config.dados["escritorio"] = novo
+    CTX.config.salvar()
+    h.auditar("escritorio_alterado", f"nome: {novo['nome'][:40]}" + (" (com logotipo)" if novo["logo"] else ""))
+    h.json(novo)
+
+
+# ---------------------------------------------------------------- relatórios (v0.8.10)
+def _procs_relatorio():
+    return partes.enriquecer(CTX.banco, CTX.banco.listar())
+
+
+def _extra_cab(h, rel, titulo):
+    return [titulo, f"Emitido em {dt.datetime.now().strftime('%d/%m/%Y %H:%M')} por {h.usuario['nome']}"] + ([f"Filtros: {rel['filtros_txt']}"] if rel.get("filtros_txt") else [])
+
+
+def r_rel_colunas(h):
+    h.json({"colunas": relatorios.catalogo(), "padrao": relatorios.PADRAO})
+
+
+def r_rel_processos(h):
+    c = h.corpo()
+    try:
+        rel = relatorios.montar(_procs_relatorio(), c)
+    except agenda.ErroAgenda as e:
+        return h.json({"erro": str(e)}, 400)
+    formato = "xlsx" if c.get("formato") == "xlsx" else "json"
+    h.auditar("relatorio_processos", f"{rel['total']} linha(s), {len(rel['colunas'])} coluna(s), formato {formato}")
+    if formato == "xlsx":
+        dados = xlsx.gerar([{"nome": "Processos", "cabecalho": relatorios.cabecalho_planilha(CTX.config.dados.get("escritorio"), _extra_cab(h, rel, "Relatório de processos")[1:]),
+                             "titulo": "Relatório de processos", "colunas": rel["colunas"], "linhas": rel["linhas"]}])
+        nome = f"Relatorio de processos {dt.date.today().strftime('%Y%m%d')}.xlsx"
+        return h.enviar(dados, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        cabecalhos={"Content-Disposition": f'attachment; filename="{nome}"'})
+    h.json(rel)
+
+
+def r_rel_pauta(h):
+    c = h.corpo()
+    try:
+        rel = pauta.montar(CTX.banco, c, {p["id"]: p for p in _procs_relatorio()}, somente=_somente(h))
+    except agenda.ErroAgenda as e:
+        return h.json({"erro": str(e)}, 400)
+    formato = "xlsx" if c.get("formato") == "xlsx" else "json"
+    h.auditar("relatorio_pauta", f"{rel['total']} compromisso(s), formato {formato}")
+    if formato == "xlsx":
+        dados = xlsx.gerar([{"nome": "Pauta", "cabecalho": relatorios.cabecalho_planilha(CTX.config.dados.get("escritorio"), _extra_cab(h, rel, "Pauta de audiências e diligências externas")[1:]),
+                             "titulo": "Pauta de audiências e diligências externas", "colunas": rel["colunas"], "linhas": rel["linhas"]}])
+        nome = f"Pauta de diligencias {dt.date.today().strftime('%Y%m%d')}.xlsx"
+        return h.enviar(dados, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        cabecalhos={"Content-Disposition": f'attachment; filename="{nome}"'})
+    h.json(rel)
+
+
+def r_rel_modelos(h):
+    q = parse_qs(urlparse(h.path).query)
+    tipo = (q.get("tipo") or ["processos"])[0]
+    if tipo not in ("processos", "pauta"):
+        return h.json({"erro": "Tipo inválido."}, 400)
+    h.json(relatorios.modelos(CTX.banco, tipo))
+
+
+def r_rel_modelo_salvar(h):
+    c = h.corpo()
+    tipo = c.get("tipo") if c.get("tipo") in ("processos", "pauta") else "processos"
+    try:
+        cfg = relatorios.validar(c.get("config")) if tipo == "processos" else pauta.validar(c.get("config"))
+        mid = relatorios.salvar_modelo(CTX.banco, tipo, c.get("nome"), cfg, h.usuario["nome"], h.usuario["perfil"] == "admin")
+    except agenda.ErroAgenda as e:
+        return h.json({"erro": str(e)}, 400)
+    h.auditar("relatorio_modelo_salvo", f"{tipo}: {str(c.get('nome'))[:40]}")
+    h.json({"ok": True, "id": mid})
+
+
+def r_rel_modelo_del(h, mid):
+    try:
+        relatorios.excluir_modelo(CTX.banco, int(mid), h.usuario["nome"], h.usuario["perfil"] == "admin")
+    except agenda.ErroAgenda as e:
+        return h.json({"erro": str(e)}, 400)
+    h.auditar("relatorio_modelo_excluido", f"#{mid}")
+    h.json({"ok": True})
+
+
 def r_email_teste(h):
     try:
         mailer.enviar(CTX.config.dados["email"], "[Monitor de Processos] Teste de e-mail",
@@ -1614,6 +1735,14 @@ ROTAS = [
     ("POST", r"/api/consultar", r_consultar_todos, "usu"),
     ("POST", r"/api/consultar-dje", r_consultar_dje, "usu"),
     ("GET", r"/api/log", r_log, "adm"),
+    ("GET", r"/api/relatorios/colunas", r_rel_colunas, "usu"),
+    ("POST", r"/api/relatorios/processos", r_rel_processos, "usu"),
+    ("POST", r"/api/relatorios/pauta", r_rel_pauta, "usu"),
+    ("GET", r"/api/relatorios/modelos", r_rel_modelos, "usu"),
+    ("POST", r"/api/relatorios/modelos", r_rel_modelo_salvar, "usu"),
+    ("DELETE", r"/api/relatorios/modelos/(\d+)", r_rel_modelo_del, "usu"),
+    ("GET", r"/api/escritorio", r_escritorio_get, "usu"),
+    ("POST", r"/api/escritorio", r_escritorio_set, "adm"),
     ("GET", r"/api/config", r_config_get, "adm"),
     ("POST", r"/api/config", r_config_set, "adm"),
     ("POST", r"/api/email/teste", r_email_teste, "adm"),

@@ -41,6 +41,8 @@ POLÍTICA DE PRIVACIDADE — MONITOR DE PROCESSOS
 
 6-B. Envelope e agenda (v0.8.9/0.8.9.1). Cada tarefa guarda também quais usuários podem enxergá-la. Guarda, por usuário, só quais itens do envelope ele marcou como visto/limpou (número interno do item e data); isso não altera processo, andamento nem publicação. Usuário comum não enxerga tarefas de outras pessoas.
 
+6-C. Relatórios e dados do escritório (v0.8.10). Os dados do escritório (nome, documento, OAB, endereço, contato, logotipo) ficam só no arquivo de configuração local. Cada relatório gerado grava um registro de auditoria (quem, quando, quais filtros), sem o conteúdo. Os modelos salvos guardam apenas colunas e filtros. Nada é enviado a terceiros.
+
 6-A. Carga de trabalho (v0.8.8). O programa passa a somar, por usuário, compromissos atribuídos/concluídos, publicações tratadas e anotações escritas
    (já registradas com o nome de quem agiu). Cada usuário vê só o próprio resumo; o administrador vê o de toda a equipe, pode exportá-lo em CSV/PDF e
    cada exportação fica na auditoria. É apoio à distribuição do trabalho, não avaliação de desempenho; informe a equipe.

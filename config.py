@@ -30,6 +30,9 @@ PADRAO = {
     # v0.6: cálculo de prazo (feriados extras: lista de "AAAA-MM-DD nome"; recesso: MM-DD a MM-DD, inclusive)
     "hosts_permitidos": [],   # v0.8.7: em modo servidor, só aceita estes nomes/IPs no endereço (vazio = qualquer)
     "prazos": {"feriados_extras": [], "feriados": [], "recesso": {"ativo": True, "inicio": "12-20", "fim": "01-19"}},
+    # v0.8.10: dados do escritório (cabeçalho de relatórios e impressões; modelo do app Cálculos de Cobrança). Vazio até o administrador preencher.
+    "escritorio": {"nome": "", "documento": "", "oab": "", "endereco": "", "telefone": "", "email": "", "site": "",
+                   "logo": "", "logoL": 0, "logoA": 0},
     "pasta_backup": "",          # vazio = <pasta de dados>/backups (pode ser uma pasta do Dropbox)
     "backup_ativo": True,
     "backup_hora": "02:00",

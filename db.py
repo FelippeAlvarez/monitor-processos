@@ -11,6 +11,7 @@ import partes
 import risco
 import pedidos
 import mensagens
+import relatorios
 import lixeira
 import vinculos
 import agrupar
@@ -185,6 +186,7 @@ class Banco:
         pedidos.migrar(self)
         lixeira.migrar(self)
         mensagens.migrar(self)
+        relatorios.migrar(self)
         self._migrar_link()
 
     def _migrar_link(self):
@@ -354,8 +356,10 @@ class Banco:
                     if cur.rowcount and not baseline and not antigo:
                         novos.append(m)
                 self.conn.execute(
-                    "UPDATE processos SET classe=?, orgao=?, ultima_atualizacao=?, baseline_feito=1 WHERE id=?",
-                    (dados["classe"], dados["orgao"], dados["ultima_atualizacao"], pid))
+                    "UPDATE processos SET classe=?, orgao=?, ultima_atualizacao=?, baseline_feito=1, "
+                    "data_ajuizamento=CASE WHEN ?<>'' THEN ? ELSE data_ajuizamento END WHERE id=?",
+                    (dados["classe"], dados["orgao"], dados["ultima_atualizacao"], dados.get("data_ajuizamento", ""),
+                     dados.get("data_ajuizamento", ""), pid))
             self.conn.execute(
                 "UPDATE processos SET ultima_consulta=?, status=?, mensagem=? WHERE id=?",
                 (agora(), status, mensagem, pid))

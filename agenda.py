@@ -73,6 +73,7 @@ def vis_sql(uid):
 
 TIPOS_PADRAO = (("Audiência", "#7a3fb0"), ("Prazo fatal", "#b3261e"), ("Prazo interno", "#c98a1b"),
                 ("Diligência / tarefa", "#2a6fb0"), ("Perícia", "#0f7b6c"), ("Reunião / atendimento", "#5b6578"), ("Outro", "#8a8f98"))
+MODALIDADES = ("", "presencial", "virtual", "hibrida")
 SITUACOES = ("aberto", "concluido", "cancelado")
 FILTRO_SIT = ("ativos", "aberto", "concluido", "cancelado", "todos")
 LEMBRETES_OK = (0, 1, 2, 3, 5, 7, 10, 15, 30)
@@ -119,10 +120,19 @@ def migrar(b):
     if "visivel_todos" not in [r[1] for r in b.conn.execute("PRAGMA table_info(eventos)").fetchall()]:
         b.conn.execute("ALTER TABLE eventos ADD COLUMN visivel_todos INTEGER NOT NULL DEFAULT 0")
     b.conn.executescript(SCHEMA_VISIVEL)
+    # v0.8.10: tipo que exige presença de alguém da equipe (entra na pauta de diligências) e modalidade do compromisso
+    coluna_nova = "exige_presenca" not in [r[1] for r in b.conn.execute("PRAGMA table_info(tipos_evento)").fetchall()]
+    if coluna_nova:
+        b.conn.execute("ALTER TABLE tipos_evento ADD COLUMN exige_presenca INTEGER NOT NULL DEFAULT 0")
+    if "modalidade" not in [r[1] for r in b.conn.execute("PRAGMA table_info(eventos)").fetchall()]:
+        b.conn.execute("ALTER TABLE eventos ADD COLUMN modalidade TEXT NOT NULL DEFAULT ''")
     b.conn.executescript(SCHEMA_LEMB)
     if not b.conn.execute("SELECT 1 FROM tipos_evento LIMIT 1").fetchone():
         for i, (nome, cor) in enumerate(TIPOS_PADRAO):
             b.conn.execute("INSERT INTO tipos_evento(nome,cor,ordem) VALUES(?,?,?)", (nome, cor, i))
+        coluna_nova = True
+    if coluna_nova:   # só na criação da coluna / dos tipos padrão: depois a escolha é do administrador
+        b.conn.execute("UPDATE tipos_evento SET exige_presenca=1 WHERE nome IN ('Audiência','Perícia')")
     b.conn.commit()
 
 
@@ -133,7 +143,7 @@ def _nome_resp(b):
 
 # ---------------------------------------------------------------- tipos
 def tipos(b):
-    return b._linhas("""SELECT t.id, t.nome, t.cor, t.ativo, t.ordem,
+    return b._linhas("""SELECT t.id, t.nome, t.cor, t.ativo, t.ordem, t.exige_presenca,
                         (SELECT COUNT(*) FROM eventos e WHERE e.tipo_id=t.id) AS em_uso
                         FROM tipos_evento t ORDER BY t.ativo DESC, t.ordem, t.nome COLLATE NOCASE""")
 
@@ -152,13 +162,13 @@ def _cor(cor):
     return cor.lower()
 
 
-def criar_tipo(b, nome, cor):
+def criar_tipo(b, nome, cor, presenca=False):
     nome, cor = _nome_tipo(nome), _cor(cor)
     with b.lock:
         if b.conn.execute("SELECT 1 FROM tipos_evento WHERE nome=?", (nome,)).fetchone():
             raise ErroAgenda("Já existe um tipo com esse nome.")
         ordem = b.conn.execute("SELECT COALESCE(MAX(ordem),0)+1 FROM tipos_evento").fetchone()[0]
-        cur = b.conn.execute("INSERT INTO tipos_evento(nome,cor,ordem) VALUES(?,?,?)", (nome, cor, ordem))
+        cur = b.conn.execute("INSERT INTO tipos_evento(nome,cor,ordem,exige_presenca) VALUES(?,?,?,?)", (nome, cor, ordem, 1 if presenca else 0))
         b.conn.commit()
         return cur.lastrowid
 
@@ -171,12 +181,13 @@ def editar_tipo(b, tid, dados):
         nome = _nome_tipo(dados["nome"]) if "nome" in dados else t["nome"]
         cor = _cor(dados["cor"]) if "cor" in dados else t["cor"]
         ativo = 1 if dados.get("ativo", t["ativo"]) else 0
+        presenca = 1 if dados.get("exige_presenca", t["exige_presenca"]) else 0
         outro = b.conn.execute("SELECT 1 FROM tipos_evento WHERE nome=? AND id<>?", (nome, tid)).fetchone()
         if outro:
             raise ErroAgenda("Já existe um tipo com esse nome.")
         if not ativo and not b.conn.execute("SELECT 1 FROM tipos_evento WHERE ativo=1 AND id<>?", (tid,)).fetchone():
             raise ErroAgenda("Deve existir ao menos um tipo ativo.")
-        b.conn.execute("UPDATE tipos_evento SET nome=?, cor=?, ativo=? WHERE id=?", (nome, cor, ativo, tid))
+        b.conn.execute("UPDATE tipos_evento SET nome=?, cor=?, ativo=?, exige_presenca=? WHERE id=?", (nome, cor, ativo, presenca, tid))
         b.conn.commit()
 
 
@@ -262,6 +273,11 @@ def validar(b, c, auth=None, completo=True):
             if not u or not u.get("ativo"):
                 raise ErroAgenda("Responsável inexistente ou desativado.")
             r["responsavel_id"] = rid
+    if completo or "modalidade" in c:
+        mo = str(c.get("modalidade") or "").strip()
+        if mo not in MODALIDADES:
+            raise ErroAgenda("Modalidade inválida (presencial, virtual ou híbrida).")
+        r["modalidade"] = mo
     if completo or "visivel_todos" in c:
         r["visivel_todos"] = 1 if c.get("visivel_todos") else 0
     if "visivel_para" in c or completo:
@@ -327,9 +343,9 @@ def criar(b, c, por, auth=None, origem=""):
             raise ErroAgenda("Este tipo de evento está desativado.")
         cur = b.conn.execute(
             "INSERT INTO eventos(processo_id,tipo_id,titulo,descricao,data,hora,local,responsavel_id,lembretes,origem,"
-            "criado_por,criado_em,atualizado_por,atualizado_em,calculo,visivel_todos) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "criado_por,criado_em,atualizado_por,atualizado_em,calculo,visivel_todos,modalidade) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (v["processo_id"], v["tipo_id"], v["titulo"], v["descricao"], v["data"], v["hora"], v["local"], v["responsavel_id"],
-             v["lembretes"], origem or ("prazo_calculado" if v["calculo"] else ""), por, agora(), por, agora(), v["calculo"], v["visivel_todos"]))
+             v["lembretes"], origem or ("prazo_calculado" if v["calculo"] else ""), por, agora(), por, agora(), v["calculo"], v["visivel_todos"], v["modalidade"]))
         eid = cur.lastrowid
         for u in v.get("_visivel_para", []):
             b.conn.execute("INSERT OR IGNORE INTO evento_visivel(evento_id,usuario_id) VALUES(?,?)", (eid, u))
@@ -339,7 +355,7 @@ def criar(b, c, por, auth=None, origem=""):
 
 
 _ROT = {"titulo": "título", "descricao": "teor", "data": "data", "hora": "hora", "local": "local", "tipo_id": "tipo",
-        "processo_id": "processo", "responsavel_id": "responsável", "visivel_todos": "visível para todos", "lembretes": "lembretes", "calculo": "cálculo"}
+        "processo_id": "processo", "responsavel_id": "responsável", "visivel_todos": "visível para todos", "modalidade": "modalidade", "lembretes": "lembretes", "calculo": "cálculo"}
 
 
 def editar(b, eid, c, por, auth=None):
@@ -430,7 +446,7 @@ def excluir(b, eid, por=""):
         b.conn.commit()
 
 
-_SEL = ("SELECT e.*, t.nome AS tipo_nome, t.cor AS tipo_cor, p.numero AS processo_numero, p.apelido AS processo_apelido, "
+_SEL = ("SELECT e.*, t.nome AS tipo_nome, t.cor AS tipo_cor, t.exige_presenca AS tipo_presenca, p.numero AS processo_numero, p.apelido AS processo_apelido, "
         "p.cliente AS processo_cliente, {resp} AS responsavel_nome FROM eventos e "
         "JOIN tipos_evento t ON t.id=e.tipo_id LEFT JOIN processos p ON p.id=e.processo_id ")
 

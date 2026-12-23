@@ -22,11 +22,18 @@
   body { margin:0; font:calc(var(--tam) * var(--e))/1.45 var(--fonte); background:var(--bg); color:var(--tx); }
   .so-imp { display:none; }
   .cgt th, .cgt td { padding:7px 4px; } .cgt th { font-size:calc(11px * var(--e)); letter-spacing:0; } .cgt td:first-child, .cgt th:first-child { padding-left:8px; } .cgt td.mut { white-space:normal; min-width:120px; max-width:190px; }
+  #rp-tab td, #pa-tab td { min-width:70px; } #pa-tab td:last-child { min-width:200px; }
   .cgt td.n, .cgt th.n { text-align:right; } .cgt .z { color:var(--mut); } .cgt td[data-cg] { cursor:pointer; font-weight:700; color:var(--ac); } .cgt td[data-cg].err { color:var(--err, #b3261e); } .cgt td[data-cg]:hover { background:var(--hov, rgba(0,0,0,.05)); } .cgt tr.tot td { font-weight:700; border-top:2px solid var(--bd); }
   @media print {
     body.imp-carga header, body.imp-carga .aviso, body.imp-carga #nav, body.imp-carga #subnav, body.imp-carga #voltarbar, body.imp-carga .nao-imp, body.imp-carga #msg { display:none !important; }
     body.imp-carga #t-carga .card:not(.imp-alvo) { display:none !important; }
     body.imp-carga .so-imp { display:block; margin:0 0 8px; font-size:12px; }
+    body.imp-rel header, body.imp-rel .aviso, body.imp-rel #nav, body.imp-rel #subnav, body.imp-rel #voltarbar, body.imp-rel .nao-imp, body.imp-rel #msg { display:none !important; }
+    body.imp-rel #t-relatorios .card:not(.imp-alvo) { display:none !important; }
+    body.imp-rel .so-imp { display:block; margin:0 0 8px; }
+    body.imp-rel { background:#fff !important; color:#000 !important; }
+    body.imp-rel #t-relatorios .card { box-shadow:none; border:0; padding:0; } body.imp-rel #t-relatorios .cgt * { color:#000 !important; }
+    body.imp-rel #t-relatorios div { overflow:visible !important; } body.imp-rel #t-relatorios table { font-size:10px; } body.imp-rel #t-relatorios td, body.imp-rel #t-relatorios th { white-space:normal; }
     body.imp-carga { background:#fff !important; color:#000 !important; }
     body.imp-carga #t-carga .card { box-shadow:none; border:0; padding:0; } body.imp-carga #t-carga * { color:#000 !important; }
     body.imp-carga #t-carga div { overflow:visible !important; } body.imp-carga #t-carga table { font-size:11px; }
@@ -141,6 +148,12 @@
   .cal-dia .n { font-size:calc(13px * var(--e)); color:var(--mut); display:flex; justify-content:space-between; gap:4px; }
   .cal-dia.hoje .n b { background:var(--ac); color:#fff; border-radius:99px; padding:0 7px; }
   .cal-dia .fn { font-size:calc(12px * var(--e)); color:var(--warn); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cab-esc { display:flex; gap:12px; align-items:center; padding:10px 14px; background:linear-gradient(90deg,#143a31,#2c6e5c); border-bottom:3px solid #b38b3a; color:#fff; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .cab-esc .lg-box { background:#fff; border-radius:6px; padding:4px 6px; display:flex; }
+  .cab-esc .lg-box img { max-height:48px; max-width:120px; display:block; }
+  .cab-esc .nm { font-family:Georgia,"Times New Roman",serif; font-weight:700; font-size:18px; line-height:1.2; }
+  .cab-esc .ln { font-size:11px; color:#d6e8e1; line-height:1.4; }
+  .cab-sub { font-size:12px; margin:6px 0 10px; }
   .ev { display:block; margin-top:2px; padding:1px 5px; border-radius:4px; font-size:calc(13px * var(--e)); line-height:1.35; border-left:4px solid var(--c,var(--ac)); background:color-mix(in srgb,var(--c,var(--ac)) 14%,var(--card)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; }
   .ev.atr { border-left-color:var(--err); background:color-mix(in srgb,var(--err) 16%,var(--card)); color:var(--err); font-weight:600; }
   .ev.concluido { opacity:.7; text-decoration:line-through; border-left-color:var(--ok); background:color-mix(in srgb,var(--ok) 12%,var(--card)); }
@@ -383,7 +396,9 @@
     <div><label for="dd-tipo">Tipo de ação</label><input id="dd-tipo" list="dl-tipoacao" maxlength="80" style="width:100%" placeholder="ex.: Cobrança, Indenizatória, Execução, Reclamação Trabalhista"><span class="mut" id="dd-tipo-auto"></span></div>
     <div><label for="dd-pasta">Pasta</label><input id="dd-pasta" maxlength="60" style="width:100%"></div>
     <div><label for="dd-vara">Vara / órgão</label><input id="dd-vara" maxlength="160" style="width:100%"><span class="mut" id="dd-vara-auto"></span></div>
-    <div><label for="dd-comarca">Comarca</label><input id="dd-comarca" maxlength="80" style="width:100%" placeholder="ex.: Capital"></div>
+    <div><label for="dd-comarca">Comarca</label><input id="dd-comarca" maxlength="80" style="width:100%" placeholder="ex.: Capital"><span class="mut" id="dd-comarca-auto"></span></div>
+    <div><label for="dd-valor">Valor da causa (R$)</label><input id="dd-valor" inputmode="decimal" maxlength="20" style="width:100%" placeholder="ex.: 12.345,67"><span class="mut">Informado por você (o DataJud não traz com segurança).</span></div>
+    <div><label for="dd-ajuiz">Data de ajuizamento</label><input id="dd-ajuiz" type="date" style="width:100%"><span class="mut" id="dd-ajuiz-auto"></span></div>
   </div>
   <datalist id="dl-tipoacao"><option value="Indenizatória"><option value="Cobrança"><option value="Execução de título extrajudicial"><option value="Cumprimento de sentença"><option value="Reclamação Trabalhista"><option value="Despejo"><option value="Monitória"><option value="Busca e apreensão"><option value="Procedimento comum"><option value="Embargos à execução"><option value="Mandado de segurança"><option value="Revisional"><option value="Obrigação de fazer"><option value="Consignação em pagamento"><option value="Inventário"></datalist>
   <h4 style="margin:14px 0 2px">Partes</h4>
@@ -420,6 +435,7 @@
     <div class="so-adm"><label for="ev-resp">Responsável</label><select id="ev-resp" style="width:100%"><option value="">(sem responsável)</option></select></div>
   </div>
   <div id="ev-partes" class="partes-ev hide" aria-live="polite"></div>
+  <label for="ev-modal" style="margin-top:8px">Modalidade (audiência, perícia, diligência)</label><select id="ev-modal"><option value="">(não se aplica)</option><option value="presencial">Presencial</option><option value="virtual">Virtual</option><option value="hibrida">Híbrida</option></select>
   <label for="ev-local" style="margin-top:8px">Local ou link (opcional)</label><input id="ev-local" maxlength="200" style="width:100%">
   <label for="ev-desc" style="margin-top:8px">Teor / descrição (explicação da tarefa)</label><textarea id="ev-desc" rows="4" style="width:100%" maxlength="4000"></textarea>
   <div id="ev-calc" class="card hide" style="margin-top:10px;padding:8px 10px"></div>
@@ -480,6 +496,7 @@ Esta ferramenta é apenas apoio: <b>não substitui a conferência no tribunal, a
   <button data-t="inicio" class="on pri">Início</button>
   <button data-t="gestao" class="so-adm sub">Gestão</button>
   <button data-t="carga" class="sub">Carga de trabalho</button>
+  <button data-t="relatorios" class="sub">Relatórios</button>
   <button data-t="painel" class="pri">Processos</button>
   <button data-t="historico" class="sub">Histórico</button>
   <button data-t="calendario" class="pri">Calendário <span class="badge hide" id="nav-cal"></span></button>
@@ -525,6 +542,57 @@ Esta ferramenta é apenas apoio: <b>não substitui a conferência no tribunal, a
   </div>
   <p class="mut" style="font-size:calc(13px * var(--e))">Os números contam só processos ativos. Publicações iguais enviadas a várias partes contam uma vez. Andamentos vêm do DataJud (com defasagem); o gráfico usa a data do andamento/da disponibilização.</p>
 </section>
+<section id="t-relatorios" class="hide">
+  <div class="so-imp" id="rl-cab-imp"></div>
+  <div class="card" id="rl-card-proc">
+    <b>Relatório de processos</b> <span class="mut">escolha as colunas e os filtros; sai na tela, em Excel e em PDF (impressão), com o cabeçalho do escritório</span>
+    <div class="nao-imp">
+      <div class="acoes" style="align-items:end;margin:8px 0">
+        <div><label for="rp-modelo">Modelo salvo</label><select id="rp-modelo"><option value="">(nenhum)</option></select></div>
+        <button class="b sm sec" type="button" id="rp-m-aplicar">Aplicar</button><button class="b sm dg" type="button" id="rp-m-excluir">Excluir modelo</button>
+        <div><label for="rp-m-nome">Salvar o que está abaixo como modelo</label><input id="rp-m-nome" maxlength="60" placeholder="nome do modelo"></div>
+        <button class="b sm sec" type="button" id="rp-m-salvar">Salvar modelo</button>
+      </div>
+      <details open><summary><b>Colunas</b> <span class="mut">(marque e ordene)</span></summary><div id="rp-cols" style="margin:6px 0"></div></details>
+      <details open><summary><b>Filtros</b></summary>
+        <div class="acoes" style="align-items:end;margin:6px 0">
+          <div><label for="rp-sit">Situação</label><select id="rp-sit"><option value="ativos">Ativos</option><option value="arquivados">Arquivados</option><option value="todos">Todos</option></select></div>
+          <div><label for="rp-mon">Monitoramento</label><select id="rp-mon"><option value="">Todos</option><option value="sim">Monitorados</option><option value="nao">Não monitorados</option></select></div>
+          <div><label for="rp-cli">Cliente contém</label><input id="rp-cli" maxlength="80"></div>
+          <div><label for="rp-tipo">Tipo/classe contém</label><input id="rp-tipo" maxlength="80"></div>
+          <div><label for="rp-trib">Tribunal</label><input id="rp-trib" maxlength="10" style="width:90px" placeholder="TJRJ"></div>
+          <div><label for="rp-q">Texto livre</label><input id="rp-q" maxlength="80"></div>
+        </div>
+        <div class="acoes" style="align-items:end;margin:6px 0">
+          <div><label for="rp-aj-de">Ajuizados de</label><input type="date" id="rp-aj-de"></div><div><label for="rp-aj-ate">até</label><input type="date" id="rp-aj-ate"></div>
+          <div><label for="rp-parado">Sem movimentação há (dias) ou mais</label><input id="rp-parado" inputmode="numeric" style="width:90px"></div>
+          <label style="margin:0;font-weight:400"><input type="checkbox" id="rp-nov" style="width:auto"> só com novidades</label>
+          <div><label for="rp-ordem">Ordenar por</label><select id="rp-ordem"></select></div>
+          <div><label for="rp-dir">Sentido</label><select id="rp-dir"><option value="asc">crescente</option><option value="desc">decrescente</option></select></div>
+        </div>
+      </details>
+      <div class="acoes" style="margin:8px 0"><button class="b" type="button" id="rp-gerar">Gerar na tela</button><button class="b sec" type="button" id="rp-xlsx">Baixar Excel (.xlsx)</button><button class="b sec" type="button" id="rp-pdf">Imprimir / salvar em PDF</button></div>
+    </div>
+    <p class="mut" id="rp-info"></p>
+    <div style="overflow-x:auto"><table id="rp-tab" class="cgt"></table></div>
+  </div>
+  <div class="card" id="rl-card-pauta">
+    <b>Pauta de audiências e diligências externas</b> <span class="mut">compromissos que exigem a presença de alguém da equipe, com hora marcada</span>
+    <div class="nao-imp">
+      <div class="acoes" style="align-items:end;margin:8px 0">
+        <div><label for="pa-de">De</label><input type="date" id="pa-de"></div><div><label for="pa-ate">Até</label><input type="date" id="pa-ate"></div>
+        <label style="margin:0;font-weight:400"><input type="checkbox" id="pa-hora" style="width:auto" checked> só com hora marcada</label>
+        <label style="margin:0;font-weight:400"><input type="checkbox" id="pa-conc" style="width:auto"> incluir concluídos</label>
+      </div>
+      <details><summary><b>Tipos de compromisso na pauta</b> <span class="mut">(por padrão, os marcados como "exige presença")</span></summary><div id="pa-tipos" class="lemb" style="margin:6px 0"></div>
+        <p class="mut so-adm" style="margin:0">Para mudar quais tipos exigem presença: Calendário > Tipos de evento.</p></details>
+      <div class="acoes" style="margin:8px 0"><button class="b" type="button" id="pa-gerar">Gerar na tela</button><button class="b sec" type="button" id="pa-xlsx">Baixar Excel (.xlsx)</button><button class="b sec" type="button" id="pa-pdf">Imprimir / salvar em PDF</button></div>
+    </div>
+    <p class="mut" id="pa-info"></p>
+    <div style="overflow-x:auto"><table id="pa-tab" class="cgt"></table></div>
+  </div>
+</section>
+
 <section id="t-carga" class="hide">
   <div class="so-imp" id="cg-cab-imp"></div>
   <p class="mut nao-imp" id="cg-escopo" style="margin-top:0"></p>
@@ -872,6 +940,21 @@ Esta ferramenta é apenas apoio: <b>não substitui a conferência no tribunal, a
   </div>
 </section>
 <section id="t-config" class="hide">
+  <div class="card" id="esc-card">
+    <h3 style="margin-top:0">Dados do escritório</h3>
+    <p class="mut">Aparecem no cabeçalho dos relatórios e das impressões (mesmo modelo do app Cálculos de Cobrança). Em branco, os relatórios saem só com o título do programa.</p>
+    <div class="linha2"><div><label for="esc-nome">Nome</label><input id="esc-nome" maxlength="120" style="width:100%"></div>
+      <div><label for="esc-doc">CNPJ / CPF</label><input id="esc-doc" maxlength="40" style="width:100%"></div></div>
+    <div class="linha2" style="margin-top:8px"><div><label for="esc-oab">OAB</label><input id="esc-oab" maxlength="40" style="width:100%" placeholder="OAB/RJ 000.000"></div>
+      <div><label for="esc-tel">Telefone</label><input id="esc-tel" maxlength="60" style="width:100%"></div></div>
+    <label for="esc-end" style="margin-top:8px">Endereço</label><input id="esc-end" maxlength="200" style="width:100%">
+    <div class="linha2" style="margin-top:8px"><div><label for="esc-mail">E-mail</label><input id="esc-mail" maxlength="120" style="width:100%"></div>
+      <div><label for="esc-site">Site</label><input id="esc-site" maxlength="120" style="width:100%"></div></div>
+    <label style="margin-top:8px">Logotipo (PNG ou JPG, até 400 KB)</label>
+    <div class="acoes"><span id="esc-logo-previa" class="mut">Sem logotipo</span><input type="file" id="esc-logo-arq" accept="image/png,image/jpeg"><button class="b sm sec" type="button" id="esc-logo-x">Remover logotipo</button></div>
+    <div class="acoes" style="margin-top:10px"><button class="b" type="button" id="esc-salvar">Salvar dados do escritório</button><span class="mut" id="esc-msg"></span></div>
+    <div id="esc-previa" style="margin-top:12px"></div>
+  </div>
   <div class="card">
     <label for="k-key">Chave da API pública do DataJud</label>
     <input id="k-key" autocomplete="off">
@@ -1128,7 +1211,8 @@ function quadroDados(p) {
     ${linha("Sem lado definido", sem.map(parteTxt).join("; "))}
     ${linha("Advogados", adv)}
     ${linha("Tipo de ação", esc(p.tipo_exib || ""))}${linha("Vara / órgão", esc(p.vara_exib || p.orgao || ""))}${linha("Comarca", esc(p.comarca_exib || ""))}
-    ${linha("Classe (DataJud)", esc(p.classe || ""))}${linha("Tribunal", esc(String(p.alias || "").replace("api_publica_", "").toUpperCase()))}
+    ${linha("Ajuizamento", p.ajuizamento_exib ? dataBr(p.ajuizamento_exib) : "")}${linha("Valor da causa", p.valor_causa === null || p.valor_causa === undefined ? "" : "R$ " + p.valor_causa.toLocaleString("pt-BR", { minimumFractionDigits: 2 }))}
+    ${linha("Classe (DataJud)", esc(p.classe || ""))}${linha("Dias sem movimentação", p.dias_sem_mov === null || p.dias_sem_mov === undefined ? "" : p.dias_sem_mov + " (último andamento em " + dataBr(p.ultimo_mov_data) + ")")}${linha("Tribunal", esc(String(p.alias || "").replace("api_publica_", "").toUpperCase()))}
     ${linha("Pasta", esc(p.pasta || ""))}${linha("Responsável", esc(p.responsavel_nome || "sem responsável"))}${linha("Penhora", seletorPenhora(p.id, p.posicao || ""))}${linha("Monitoramento", mon)}
     ${linha("Última consulta", `DataJud: ${fmtUtc(p.ultima_consulta)} · DJEN: ${fmtUtc(p.dje_consulta)}`)}</div>
     ${p.dados_editados ? '<div class="mut" style="font-size:calc(13px * var(--e));margin-top:4px">Há dados editados manualmente neste processo.</div>' : ""}`;
@@ -1348,10 +1432,138 @@ $("#cal-vis").onchange = () => {   // ao trocar de visão, o período acompanha 
   else if (v !== "lista") CAL.ref = (CAL.mes.getFullYear() === n.getFullYear() && CAL.mes.getMonth() === n.getMonth()) ? n : new Date(CAL.mes);
   carregarCalendario();
 };
+
+// ---- dados do escritório (v0.8.10): cabeçalho dos relatórios e impressões, no modelo do app Cálculos de Cobrança
+let ESCR = {};
+async function carregarEscritorio() { try { ESCR = await api("/api/escritorio"); } catch (e) { ESCR = {}; } }
+function cabEscritorio(sub) {
+  const e = ESCR || {};
+  const linhas = [[e.documento, e.oab].filter(Boolean).join("   ·   "), e.endereco, [e.telefone, e.email, e.site].filter(Boolean).join("   ·   ")].filter(Boolean);
+  const topo = e.nome
+    ? `<div class="cab-esc">${e.logo ? `<span class="lg-box"><img src="${e.logo}" alt=""></span>` : ""}<div><div class="nm">${esc(e.nome)}</div>${linhas.map(l => `<div class="ln">${esc(l)}</div>`).join("")}</div></div>`
+    : `<div class="cab-esc"><div><div class="nm">Monitor de Processos</div><div class="ln">Dados do escritório ainda não preenchidos (Configurações)</div></div></div>`;
+  return topo + (sub ? `<div class="cab-sub">${esc(sub)}</div>` : "");
+}
+function desenharEscritorioForm() {
+  const e = ESCR || {};
+  $("#esc-nome").value = e.nome || ""; $("#esc-doc").value = e.documento || ""; $("#esc-oab").value = e.oab || ""; $("#esc-tel").value = e.telefone || "";
+  $("#esc-end").value = e.endereco || ""; $("#esc-mail").value = e.email || ""; $("#esc-site").value = e.site || "";
+  ESCR_LOGO = { logo: e.logo || "", logoL: e.logoL || 0, logoA: e.logoA || 0 };
+  desenharPreviaEsc();
+}
+let ESCR_LOGO = { logo: "", logoL: 0, logoA: 0 };
+function desenharPreviaEsc() {
+  $("#esc-logo-previa").innerHTML = ESCR_LOGO.logo ? `<img src="${ESCR_LOGO.logo}" alt="Logotipo" style="max-height:40px;background:#fff;border:1px solid var(--bd);border-radius:4px;padding:2px">` : "Sem logotipo";
+  const tmp = { nome: $("#esc-nome").value, documento: $("#esc-doc").value, oab: $("#esc-oab").value, telefone: $("#esc-tel").value, endereco: $("#esc-end").value, email: $("#esc-mail").value, site: $("#esc-site").value, logo: ESCR_LOGO.logo };
+  const ant = ESCR; ESCR = tmp; $("#esc-previa").innerHTML = cabEscritorio("Prévia do cabeçalho dos relatórios"); ESCR = ant;
+}
+$("#esc-card").addEventListener("input", desenharPreviaEsc);
+$("#esc-logo-x").onclick = () => { ESCR_LOGO = { logo: "", logoL: 0, logoA: 0 }; $("#esc-logo-arq").value = ""; desenharPreviaEsc(); };
+$("#esc-logo-arq").onchange = (ev) => {
+  const f = ev.target.files[0]; if (!f) return;
+  if (!/^image\/(png|jpeg)$/.test(f.type) || f.size > 400000) { aviso("Use PNG ou JPG de até 400 KB."); ev.target.value = ""; return; }
+  const r = new FileReader();
+  r.onload = () => { const im = new Image(); im.onload = () => { ESCR_LOGO = { logo: r.result, logoL: im.naturalWidth, logoA: im.naturalHeight }; desenharPreviaEsc(); }; im.onerror = () => aviso("Imagem inválida."); im.src = r.result; };
+  r.readAsDataURL(f);
+};
+$("#esc-salvar").onclick = async () => {
+  try {
+    ESCR = await api("/api/escritorio", "POST", { nome: $("#esc-nome").value, documento: $("#esc-doc").value, oab: $("#esc-oab").value, telefone: $("#esc-tel").value,
+      endereco: $("#esc-end").value, email: $("#esc-mail").value, site: $("#esc-site").value, ...ESCR_LOGO });
+    $("#esc-msg").textContent = "Salvo."; desenharPreviaEsc();
+  } catch (e) { $("#esc-msg").textContent = ""; aviso(e.message); }
+};
+
+// ---- relatórios (v0.8.10): processos personalizável e pauta de diligências
+let RP = { cat: [], ordem: [], sel: new Set(), modelos: [], ultimo: null }, PA = { ultimo: null };
+const fmtCel = (c, v) => v === null || v === undefined || v === "" ? "" : c.tipo === "data" ? dataBr(String(v).slice(0, 10)) : c.tipo === "moeda" ? "R$ " + Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 }) : c.tipo === "n" ? String(v) : String(v);
+function tabelaRel(rel, alvo, avisoCol) {
+  $(alvo).innerHTML = `<thead><tr>${rel.colunas.map(c => `<th class="${c.tipo === "moeda" || c.tipo === "n" ? "n" : ""}">${esc(c.t)}</th>`).join("")}</tr></thead><tbody>` +
+    (rel.linhas.length ? rel.linhas.map(l => `<tr>${l.map((v, i) => `<td class="${rel.colunas[i].tipo === "moeda" || rel.colunas[i].tipo === "n" ? "n" : ""} ${avisoCol === i && v ? "warn" : ""}">${esc(fmtCel(rel.colunas[i], v))}</td>`).join("")}</tr>`).join("")
+      : `<tr><td colspan="${rel.colunas.length}" class="mut">Nenhum resultado com estes filtros.</td></tr>`) + "</tbody>";
+}
+async function baixarArquivo(url, corpo, nomePadrao) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+  if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.erro || "Erro " + r.status); }
+  const m = /filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") || ""), blob = await r.blob();
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = m ? m[1] : nomePadrao; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function cfgProc() {
+  return { colunas: RP.ordem.filter(k => RP.sel.has(k)), ordem: $("#rp-ordem").value, dir: $("#rp-dir").value,
+    filtros: { situacao: $("#rp-sit").value, monitorado: $("#rp-mon").value, cliente: $("#rp-cli").value, tipo: $("#rp-tipo").value, tribunal: $("#rp-trib").value, q: $("#rp-q").value,
+      ajuiz_de: $("#rp-aj-de").value, ajuiz_ate: $("#rp-aj-ate").value, sem_mov_min: $("#rp-parado").value, so_novidades: $("#rp-nov").checked } };
+}
+function aplicarCfgProc(c) {
+  const f = c.filtros || {};
+  RP.sel = new Set(c.colunas || []); RP.ordem = [...(c.colunas || []), ...RP.cat.map(x => x.chave).filter(k => !(c.colunas || []).includes(k))];
+  $("#rp-sit").value = f.situacao || "ativos"; $("#rp-mon").value = f.monitorado || ""; $("#rp-cli").value = f.cliente || ""; $("#rp-tipo").value = f.tipo || ""; $("#rp-trib").value = f.tribunal || "";
+  $("#rp-q").value = f.q || ""; $("#rp-aj-de").value = f.ajuiz_de || ""; $("#rp-aj-ate").value = f.ajuiz_ate || ""; $("#rp-parado").value = f.sem_mov_min ?? ""; $("#rp-nov").checked = !!f.so_novidades;
+  desenharColsRel(); if (c.ordem) $("#rp-ordem").value = c.ordem; $("#rp-dir").value = c.dir || "asc";
+}
+function desenharColsRel() {
+  const rot = k => (RP.cat.find(x => x.chave === k) || {}).t || k;
+  $("#rp-cols").innerHTML = RP.ordem.map((k, i) => `<div class="acoes" style="align-items:center;margin:2px 0" data-k="${k}"><label style="margin:0;font-weight:400;min-width:240px"><input type="checkbox" data-rc ${RP.sel.has(k) ? "checked" : ""} style="width:auto"> ${esc(rot(k))}</label>
+    <button class="b sm sec" type="button" data-up ${i === 0 ? "disabled" : ""} aria-label="Subir">↑</button><button class="b sm sec" type="button" data-dn ${i === RP.ordem.length - 1 ? "disabled" : ""} aria-label="Descer">↓</button></div>`).join("");
+  const ant = $("#rp-ordem").value;
+  $("#rp-ordem").innerHTML = RP.ordem.filter(k => RP.sel.has(k)).map(k => `<option value="${k}">${esc(rot(k))}</option>`).join(""); if (ant && RP.sel.has(ant)) $("#rp-ordem").value = ant;
+}
+$("#rp-cols").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return; const k = b.closest("[data-k]").dataset.k, i = RP.ordem.indexOf(k), j = b.hasAttribute("data-up") ? i - 1 : i + 1;
+  if (j < 0 || j >= RP.ordem.length) return; [RP.ordem[i], RP.ordem[j]] = [RP.ordem[j], RP.ordem[i]]; desenharColsRel();
+};
+$("#rp-cols").onchange = e => { if (!e.target.matches("[data-rc]")) return; const k = e.target.closest("[data-k]").dataset.k; e.target.checked ? RP.sel.add(k) : RP.sel.delete(k); desenharColsRel(); };
+async function carregarModelosRel() {
+  RP.modelos = await api("/api/relatorios/modelos?tipo=processos");
+  $("#rp-modelo").innerHTML = '<option value="">(nenhum)</option>' + RP.modelos.map(m => `<option value="${m.id}">${esc(m.nome)} — ${esc(m.criado_por)}</option>`).join("");
+}
+async function abrirRelatorios() {
+  try {
+    if (!RP.cat.length) {
+      const c = await api("/api/relatorios/colunas"); RP.cat = c.colunas; aplicarCfgProc({ colunas: c.padrao, filtros: {} });
+      const hoje = new Date(), em30 = new Date(); em30.setDate(hoje.getDate() + 30); $("#pa-de").value = iso(hoje); $("#pa-ate").value = iso(em30);
+    }
+    await carregarModelosRel(); await prepararAgenda();
+    const marcados = new Set([...document.querySelectorAll("#pa-tipos input:checked")].map(x => Number(x.value)));
+    $("#pa-tipos").innerHTML = CAL.tipos.filter(t => t.ativo).map(t => `<label><input type="checkbox" value="${t.id}" ${(marcados.size ? marcados.has(t.id) : t.exige_presenca) ? "checked" : ""}> ${esc(t.nome)}</label>`).join("");
+  } catch (e) { aviso(e.message); }
+}
+$("#rp-m-aplicar").onclick = () => { const m = RP.modelos.find(x => String(x.id) === $("#rp-modelo").value); if (m) { aplicarCfgProc(m.config); $("#rp-m-nome").value = m.nome; } else aviso("Escolha um modelo."); };
+$("#rp-m-salvar").onclick = async () => { try { await api("/api/relatorios/modelos", "POST", { tipo: "processos", nome: $("#rp-m-nome").value, config: cfgProc() }); aviso("Modelo salvo para toda a equipe."); await carregarModelosRel(); } catch (e) { aviso(e.message); } };
+$("#rp-m-excluir").onclick = async () => {
+  const id = $("#rp-modelo").value; if (!id) { aviso("Escolha o modelo a excluir."); return; }
+  if (!await confirmar("Excluir este modelo de relatório? Vale para toda a equipe.", { titulo: "Excluir modelo", ok: "Excluir", perigo: true })) return;
+  try { await api("/api/relatorios/modelos/" + id, "DELETE"); await carregarModelosRel(); } catch (e) { aviso(e.message); }
+};
+$("#rp-gerar").onclick = async () => {
+  try {
+    const c = cfgProc(); if (!c.colunas.length) { aviso("Marque ao menos uma coluna."); return; }
+    const r = await api("/api/relatorios/processos", "POST", c); RP.ultimo = r; tabelaRel(r, "#rp-tab");
+    $("#rp-info").textContent = `${r.total} processo(s)${r.truncado ? " (limitado a 5.000)" : ""} · ${r.filtros_txt}`;
+  } catch (e) { aviso(e.message); }
+};
+$("#rp-xlsx").onclick = async () => { try { await baixarArquivo("/api/relatorios/processos", Object.assign(cfgProc(), { formato: "xlsx" }), "Relatorio de processos.xlsx"); } catch (e) { aviso(e.message); } };
+function imprimirRel(card, titulo, sub, paisagem) {
+  document.querySelectorAll("#t-relatorios .card").forEach(c => c.classList.toggle("imp-alvo", c.id === card));
+  $("#rl-cab-imp").innerHTML = cabEscritorio(`${titulo} · ${sub} · emitido em ${new Date().toLocaleString("pt-BR")} por ${EU.nome}`);
+  const st = document.createElement("style"); st.textContent = "@page { size: A4 " + (paisagem ? "landscape" : "portrait") + "; margin: 10mm; }"; document.head.appendChild(st);
+  document.body.classList.add("imp-rel");
+  const fim = () => { document.body.classList.remove("imp-rel"); st.remove(); window.removeEventListener("afterprint", fim); };
+  window.addEventListener("afterprint", fim); window.print();
+}
+$("#rp-pdf").onclick = async () => { if (!RP.ultimo) await $("#rp-gerar").onclick(); if (RP.ultimo) imprimirRel("rl-card-proc", "Relatório de processos", RP.ultimo.filtros_txt, RP.ultimo.colunas.length > 5); };
+function cfgPauta() { return { de: $("#pa-de").value, ate: $("#pa-ate").value, so_com_hora: $("#pa-hora").checked, incluir_concluidos: $("#pa-conc").checked, tipos: [...document.querySelectorAll("#pa-tipos input:checked")].map(x => Number(x.value)) }; }
+$("#pa-gerar").onclick = async () => {
+  try {
+    const r = await api("/api/relatorios/pauta", "POST", cfgPauta()); PA.ultimo = r; tabelaRel(r, "#pa-tab", 11);
+    $("#pa-info").textContent = `${r.total} compromisso(s) · ${r.filtros_txt}` + (r.sem_hora && $("#pa-hora").checked ? ` · ${r.sem_hora} sem hora marcada ficou(aram) de fora` : "") + (r.conflitos ? ` · ${r.conflitos} com conflito de horário (considera 1 hora por compromisso)` : "");
+  } catch (e) { aviso(e.message); }
+};
+$("#pa-xlsx").onclick = async () => { try { await baixarArquivo("/api/relatorios/pauta", Object.assign(cfgPauta(), { formato: "xlsx" }), "Pauta de diligencias.xlsx"); } catch (e) { aviso(e.message); } };
+$("#pa-pdf").onclick = async () => { if (!PA.ultimo) await $("#pa-gerar").onclick(); if (PA.ultimo) imprimirRel("rl-card-pauta", "Pauta de audiências e diligências externas", PA.ultimo.filtros_txt, true); };
 function imprimirCalendario() {
   const rf = $("#cal-f-resp").value, sit = $("#cal-f-sit").selectedOptions[0].textContent;
-  $("#cal-cab-imp").textContent = `ASA Advocacia — Monitor de Processos · Agenda: ${$("#cal-mes").textContent} · ${sit}` +
-    (document.body.classList.contains("adm") ? ` · ${rf ? $("#cal-f-resp").selectedOptions[0].textContent : "toda a equipe"}` : ` · tarefas de ${EU.nome}`) + ` · emitido em ${new Date().toLocaleString("pt-BR")} por ${EU.nome}`;
+  $("#cal-cab-imp").innerHTML = cabEscritorio(`Agenda: ${$("#cal-mes").textContent} · ${sit}` +
+    (document.body.classList.contains("adm") ? ` · ${rf ? $("#cal-f-resp").selectedOptions[0].textContent : "toda a equipe"}` : ` · tarefas de ${EU.nome}`) + ` · emitido em ${new Date().toLocaleString("pt-BR")} por ${EU.nome}`);
   const st = document.createElement("style"); st.textContent = "@page { size: A4 " + ($("#cal-vis").value === "mes" ? "landscape" : "portrait") + "; margin: 10mm; }"; document.head.appendChild(st);
   document.body.classList.add("imp-cal");
   const fim = () => { document.body.classList.remove("imp-cal"); st.remove(); window.removeEventListener("afterprint", fim); };
@@ -1414,7 +1626,7 @@ async function abrirEvento(id, pre = {}) {
   $("#ev-tipo").innerHTML = tiposParaEscolha(e && e.tipo_id).map(t => `<option value="${t.id}">${esc(t.nome)}${t.ativo ? "" : " (inativo)"}</option>`).join("");
   $("#ev-tipo").value = e ? e.tipo_id : (pre.tipo_id || $("#ev-tipo").options[0].value);
   $("#ev-data").value = e ? e.data : (pre.data || hojeIso()); $("#ev-hora").value = e ? e.hora : (pre.hora || "");
-  $("#ev-local").value = e ? e.local : (pre.local || "");
+  $("#ev-local").value = e ? e.local : (pre.local || ""); $("#ev-modal").value = e ? (e.modalidade || "") : (pre.modalidade || "");
   const pr = e && e.processo_id ? LISTA.find(p => p.id === e.processo_id) : (pre.processo_id ? LISTA.find(p => p.id === pre.processo_id) : null);
   $("#ev-proc").value = pr ? rotuloProc(pr) : (e && e.processo_numero ? e.processo_numero + " — " + (e.processo_apelido || "") : "");
   $("#ev-resp").value = e ? (e.responsavel_id || "") : (pre.responsavel_id !== undefined ? (pre.responsavel_id || "") : (pr && pr.responsavel_id ? pr.responsavel_id : ""));
@@ -1445,7 +1657,7 @@ async function aposEvento(msg) { dEv.close(); if (msg) aviso(msg); carregarCalen
 $("#ev-salvar").onclick = async () => {
   const txt = $("#ev-proc").value.trim(), pr = procPorRotulo(txt);
   if (txt && !pr) { aviso("Processo não encontrado na lista: escolha uma das opções sugeridas ou deixe o campo vazio."); return; }
-  const corpo = { titulo: $("#ev-titulo").value, tipo_id: Number($("#ev-tipo").value), data: $("#ev-data").value, hora: $("#ev-hora").value, local: $("#ev-local").value,
+  const corpo = { titulo: $("#ev-titulo").value, tipo_id: Number($("#ev-tipo").value), data: $("#ev-data").value, hora: $("#ev-hora").value, local: $("#ev-local").value, modalidade: $("#ev-modal").value,
     descricao: $("#ev-desc").value, processo_id: pr ? pr.id : null, lembretes: lembMarcados(),
     visivel_todos: $("#ev-vis-todos").checked, visivel_para: [...document.querySelectorAll("#ev-vis-pessoas input:checked")].map(c => Number(c.value)) };
   if (document.body.classList.contains("adm")) corpo.responsavel_id = $("#ev-resp").value ? Number($("#ev-resp").value) : null;   // v0.8.9: só o administrador passa a tarefa a alguém
@@ -1481,6 +1693,7 @@ async function desenharTipos() {
   $("#tp-lista").innerHTML = CAL.tipos.map(t => `<div class="acoes" style="align-items:center;margin-bottom:6px" data-tp="${t.id}">
     <input type="color" value="${t.cor}" data-c aria-label="Cor"><input value="${esc(t.nome)}" data-n maxlength="40" style="flex:1;min-width:120px" aria-label="Nome">
     <label style="margin:0;font-weight:400"><input type="checkbox" data-a ${t.ativo ? "checked" : ""}> ativo</label>
+    <label style="margin:0;font-weight:400" title="Entra na pauta de audiências e diligências externas"><input type="checkbox" data-p ${t.exige_presenca ? "checked" : ""}> exige presença</label>
     <button class="b sm sec" type="button" data-s>Salvar</button>
     <button class="b sm dg" type="button" data-x ${t.em_uso ? 'disabled title="Em uso por ' + t.em_uso + ' evento(s): desative em vez de excluir"' : ""}>Excluir</button>
     <span class="mut">${t.em_uso} evento(s)</span></div>`).join("");
@@ -1489,7 +1702,7 @@ async function desenharTipos() {
 $("#tp-lista").onclick = async (e) => {
   const b = e.target.closest("button"); if (!b) return; const li = b.closest("[data-tp]"), id = li.dataset.tp;
   try {
-    if (b.dataset.s !== undefined) { await api("/api/tipos-evento/" + id, "POST", { nome: li.querySelector("[data-n]").value, cor: li.querySelector("[data-c]").value, ativo: li.querySelector("[data-a]").checked }); aviso("Tipo salvo."); await desenharTipos(); }
+    if (b.dataset.s !== undefined) { await api("/api/tipos-evento/" + id, "POST", { nome: li.querySelector("[data-n]").value, cor: li.querySelector("[data-c]").value, ativo: li.querySelector("[data-a]").checked, exige_presenca: li.querySelector("[data-p]").checked }); aviso("Tipo salvo."); await desenharTipos(); }
     if (b.dataset.x !== undefined && await confirmar("Excluir este tipo de evento? Ele não é usado por nenhum evento.", { titulo: "Excluir tipo", ok: "Excluir", perigo: true })) { await api("/api/tipos-evento/" + id, "DELETE"); await desenharTipos(); }
   } catch (er) { aviso(er.message); }
 };
@@ -1714,9 +1927,9 @@ function desenharPenhoraInicio(p) {
 $("#cal-ftoggle").onclick = () => { const a = $("#cal-filtros").classList.toggle("aberto"); $("#cal-ftoggle").setAttribute("aria-expanded", a); $("#cal-ftoggle").textContent = a ? "Filtros ▴" : "Filtros ▾"; };
 // v0.8.6.2 — menu reduzido: grupos de abas, menus do usuário/administração/apps e envelope de mensagens
 let APPS = [];
-const PAI = { gestao: "inicio", carga: "inicio", historico: "painel", adicionar: "painel", oab: "publicacoes" };
+const PAI = { gestao: "inicio", carga: "inicio", relatorios: "inicio", historico: "painel", adicionar: "painel", oab: "publicacoes" };
 const GRUPOS = {
-  inicio: [["inicio", "Meu painel"], ["carga", "Carga de trabalho"], ["gestao", "Gestão da equipe", true]],
+  inicio: [["inicio", "Meu painel"], ["carga", "Carga de trabalho"], ["relatorios", "Relatórios"], ["gestao", "Gestão da equipe", true]],
   painel: [["painel", "Lista de processos"], ["historico", "Histórico"], ["adicionar", "Adicionar processo"]],
   publicacoes: [["publicacoes", "Publicações"], ["oab", "Filtros de OAB"]],
 };
@@ -1933,10 +2146,11 @@ document.querySelectorAll("#nav button[data-t]").forEach(b => b.onclick = () => 
   if (b.dataset.t === "calendario") carregarCalendario();
   if (b.dataset.t === "historico") carregarHistorico();
   if (b.dataset.t === "penhora") { carregarPenhora(); carregarSugestoes(); }
-  if (b.dataset.t === "config") carregarConfig();
+  if (b.dataset.t === "config") { carregarConfig(); carregarEscritorio().then(desenharEscritorioForm); }
   if (b.dataset.t === "equipe") carregarEquipe();
   if (b.dataset.t === "lixeira") carregarLixeira();
   if (b.dataset.t === "carga") carregarCarga();
+  if (b.dataset.t === "relatorios") abrirRelatorios();
   if (b.dataset.t === "servidor") { carregarBackup(); carregarServidor().catch(() => {}); }
   if (b.dataset.t === "sobre") carregarSobre();
   if (b.dataset.t === "publicacoes") carregarPublicacoes();
@@ -1987,8 +2201,8 @@ async function carregarCarga() {
 }
 function imprimirCarga(card, titulo) {
   document.querySelectorAll("#t-carga .card").forEach(c => c.classList.toggle("imp-alvo", c.id === card));
-  $("#cg-cab-imp").textContent = `ASA Advocacia — Monitor de Processos · ${titulo} · emitido em ${new Date().toLocaleString("pt-BR")} por ${EU.nome}` +
-    (card === "cg-card-pas" && CG.passado ? ` · período de ${dataBr(CG.passado.de)} a ${dataBr(CG.passado.ate)}` : "");
+  $("#cg-cab-imp").innerHTML = cabEscritorio(`${titulo} · emitido em ${new Date().toLocaleString("pt-BR")} por ${EU.nome}` +
+    (card === "cg-card-pas" && CG.passado ? ` · período de ${dataBr(CG.passado.de)} a ${dataBr(CG.passado.ate)}` : ""));
   const st = document.createElement("style"); st.textContent = "@page { size: A4 landscape; margin: 10mm; }"; document.head.appendChild(st);
   document.body.classList.add("imp-carga");
   const fim = () => { document.body.classList.remove("imp-carga"); st.remove(); window.removeEventListener("afterprint", fim); };
@@ -2508,6 +2722,10 @@ async function abrirDados(pid) {
   $("#dd-num").innerHTML = `<span class="num">${esc(p.numero)}</span>`;
   $("#dd-apelido").value = p.apelido; $("#dd-cliente").value = p.cliente; $("#dd-pasta").value = p.pasta;
   $("#dd-tipo").value = p.tipo_acao; $("#dd-vara").value = p.vara; $("#dd-comarca").value = p.comarca;
+  $("#dd-valor").value = p.valor_causa === null || p.valor_causa === undefined ? "" : p.valor_causa.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  $("#dd-ajuiz").value = p.data_ajuiz_manual || "";
+  $("#dd-ajuiz-auto").textContent = p.data_ajuizamento ? "DataJud: " + dataBr(p.data_ajuizamento) + (p.data_ajuiz_manual ? "" : " (campo em branco usa este)") : "Ainda não veio do DataJud.";
+  $("#dd-comarca-auto").textContent = p.foro_auto ? "Pelo número CNJ: " + p.foro_auto + (p.comarca ? "" : " (campo em branco usa este)") : "";
   $("#dd-tipo-auto").textContent = p.tipo_auto ? "Automático: " + p.tipo_auto + (p.tipo_acao ? "" : " (campo em branco usa o automático)") : "";
   $("#dd-vara-auto").textContent = p.vara_auto ? "Automático: " + p.vara_auto + (p.vara ? "" : " (campo em branco usa o automático)") : "";
   $("#dd-orig").textContent = "Partes e advogados lidos das publicações do DJEN são automáticos e podem estar incompletos; o que você alterar aqui não é sobrescrito pelas próximas consultas.";
@@ -2529,7 +2747,7 @@ $("#dd-ok").onclick = async () => {
   try {
     const limpa = (l) => l.filter(x => String(x.nome || "").trim() !== "");
     await api(`/api/processos/${ED.pid}/dados`, "POST", { versao: ED.versao, apelido: $("#dd-apelido").value, cliente: $("#dd-cliente").value, pasta: $("#dd-pasta").value,
-      tipo_acao: $("#dd-tipo").value, vara: $("#dd-vara").value, comarca: $("#dd-comarca").value, partes: limpa(ED.partes), advogados: limpa(ED.advogados) });
+      tipo_acao: $("#dd-tipo").value, vara: $("#dd-vara").value, comarca: $("#dd-comarca").value, valor_causa: $("#dd-valor").value, data_ajuiz_manual: $("#dd-ajuiz").value, partes: limpa(ED.partes), advogados: limpa(ED.advogados) });
     dDados.close(); aviso("Dados do processo salvos."); atualizarTelasDados();
   } catch (err) { $("#dd-erro").textContent = err.message; }
 };
@@ -3115,7 +3333,7 @@ $("#b-aud").onclick = () => carregarAuditoria().catch(e => aviso(e.message));
   $("#usr-nome").textContent = EU.nome + (EU.perfil === "admin" ? " (administrador)" : "");
   $("#usr").classList.remove("hide");
   if (EU.trocar_senha) { abrirSenha(true); return; }
-  await carregarLista(); await status(); carregarDashboard(); desenharSubnav("inicio"); navIniciar(); avisoDeEntrada();
+  await carregarEscritorio(); await carregarLista(); await status(); carregarDashboard(); desenharSubnav("inicio"); navIniciar(); avisoDeEntrada();
   setInterval(status, 4000); setInterval(async () => { await carregarLista(); atualizarEnvelope(); }, 30000);
   setInterval(() => { if (!$("#t-inicio").classList.contains("hide") && !document.hidden) carregarDashboard(); }, 30000);
 })();

@@ -12,10 +12,14 @@ O lado automático parte do polo do nosso cliente, deduzido (nesta ordem de peso
 nossa OAB entre os advogados de uma publicação (os destinatários dela são nossos clientes) e coincidência do nome do campo
 "cliente" com o nome de uma parte.
 """
+import datetime as dt
 import json
 import re
 import sqlite3
 import unicodedata
+from decimal import Decimal, InvalidOperation
+
+import foros
 
 from agenda import ConflitoVersao, ErroAgenda, agora
 
@@ -107,7 +111,9 @@ def migrar(b):
         b.conn.executescript(SCHEMA)
         cols = {r["name"] for r in b.conn.execute("PRAGMA table_info(processos)").fetchall()}
         for nome, ddl in (("vara", "TEXT DEFAULT ''"), ("comarca", "TEXT DEFAULT ''"), ("tipo_acao", "TEXT DEFAULT ''"),
-                          ("dados_versao", "INTEGER NOT NULL DEFAULT 1")):
+                          ("dados_versao", "INTEGER NOT NULL DEFAULT 1"),
+                          ("data_ajuizamento", "TEXT NOT NULL DEFAULT ''"), ("data_ajuiz_manual", "TEXT NOT NULL DEFAULT ''"),
+                          ("valor_causa_cent", "INTEGER")):
             if nome not in cols:
                 b.conn.execute(f"ALTER TABLE processos ADD COLUMN {nome} {ddl}")
         b.conn.commit()
@@ -309,17 +315,60 @@ def _campos_exibicao(p, extra):
             "tipo_exib": (p.get("tipo_acao") or "").strip() or tipo_auto}
 
 
+def _dias_desde(iso):
+    try:
+        return (dt.date.today() - dt.date.fromisoformat(iso)).days
+    except ValueError:
+        return None
+
+
+def _valor_cent(v):
+    """Valor da causa digitado ('R$ 1.234,56', '1234,5', '1234.56'): centavos inteiros; vazio = None."""
+    s = re.sub(r"[Rr]\$|\s", "", str(v if v is not None else ""))
+    if not s:
+        return None
+    if "," in s:
+        s = s.replace(".", "").replace(",", ".")
+    try:
+        d = Decimal(s)
+    except InvalidOperation:
+        raise ErroAgenda("Valor da causa inválido. Use números, por exemplo 12.345,67.")
+    if d < 0 or d > Decimal("99999999999.99"):
+        raise ErroAgenda("Valor da causa fora do limite permitido.")
+    return int((d * 100).quantize(Decimal("1")))
+
+
+def _data_manual(v):
+    s = str(v or "").strip()
+    if not s:
+        return ""
+    try:
+        d = dt.date.fromisoformat(s)
+    except ValueError:
+        raise ErroAgenda("Data de ajuizamento inválida.")
+    if d > dt.date.today() or d.year < 1950:
+        raise ErroAgenda("Data de ajuizamento fora do intervalo possível.")
+    return s
+
+
 def enriquecer(b, lista):
     """Acrescenta a cada processo (dict da listagem): partes, advogados, resumo_partes, vara/tipo/comarca de exibição."""
     with b.lock:
         mapa = _carregar(b)
         extras = _extras_pub(b)
+        ultimos = {r[0]: r[1] or "" for r in b.conn.execute("SELECT processo_id, MAX(data_hora) FROM movimentos GROUP BY processo_id").fetchall()}
         for p in lista:
             d = mapa.get(p["id"], {"partes": [], "advogados": []})
             p["partes"], p["advogados"] = d["partes"], d["advogados"]
             p["resumo_partes"] = resumo(d["partes"])
             p.update(_campos_exibicao(p, extras.get(p["id"], ("", ""))))
-            p["comarca_exib"] = (p.get("comarca") or "").strip()
+            p["foro_auto"] = foros.foro_de(p.get("numero_limpo") or p.get("numero"))
+            p["comarca_exib"] = (p.get("comarca") or "").strip() or p["foro_auto"]
+            p["ajuizamento_exib"] = (p.get("data_ajuiz_manual") or "").strip() or (p.get("data_ajuizamento") or "")
+            p["valor_causa"] = None if p.get("valor_causa_cent") is None else p["valor_causa_cent"] / 100
+            um = ultimos.get(p["id"], "")
+            p["ultimo_mov_data"] = um[:10]
+            p["dias_sem_mov"] = _dias_desde(um[:10]) if um else None
             p["dados_editados"] = bool(any(x["origem"] == "manual" for x in d["partes"] + d["advogados"])
                                        or p.get("vara") or p.get("comarca") or p.get("tipo_acao"))
     return lista
@@ -356,6 +405,9 @@ def obter_dados(b, pid):
         return {"processo": {"id": p["id"], "numero": p["numero"], "apelido": p["apelido"] or "", "cliente": p["cliente"] or "",
                              "pasta": p["pasta"] or "", "vara": p.get("vara") or "", "comarca": p.get("comarca") or "",
                              "tipo_acao": p.get("tipo_acao") or "", "vara_auto": pe["vara_auto"], "tipo_auto": pe["tipo_auto"],
+                             "valor_causa": None if p.get("valor_causa_cent") is None else p["valor_causa_cent"] / 100,
+                             "data_ajuiz_manual": p.get("data_ajuiz_manual") or "", "data_ajuizamento": p.get("data_ajuizamento") or "",
+                             "foro_auto": foros.foro_de(p.get("numero_limpo") or p.get("numero")),
                              "versao": p["dados_versao"]},
                 "partes": d["partes"], "advogados": d["advogados"]}
 
@@ -454,6 +506,8 @@ def salvar(b, pid, corpo):
     vara = _texto(corpo.get("vara"), 160, rotulo="Vara")
     comarca = _texto(corpo.get("comarca"), 80, rotulo="Comarca")
     tipo = _texto(corpo.get("tipo_acao"), 80, rotulo="Tipo de ação")
+    valor_cent = _valor_cent(corpo.get("valor_causa"))
+    ajuiz = _data_manual(corpo.get("data_ajuiz_manual"))
     partes = _validar_itens(corpo.get("partes", []), "Partes")
     advs = _validar_itens(corpo.get("advogados", []), "Advogados", adv=True)
     try:
@@ -467,8 +521,8 @@ def salvar(b, pid, corpo):
         if p["dados_versao"] != versao:
             raise ConflitoVersao("Outra pessoa alterou os dados deste processo enquanto você editava. Feche e abra a edição de novo.")
         try:
-            b.conn.execute("UPDATE processos SET apelido=?, cliente=?, pasta=?, vara=?, comarca=?, tipo_acao=?, "
-                           "dados_versao=dados_versao+1 WHERE id=?", (apelido, cliente, pasta, vara, comarca, tipo, pid))
+            b.conn.execute("UPDATE processos SET apelido=?, cliente=?, pasta=?, vara=?, comarca=?, tipo_acao=?, valor_causa_cent=?, data_ajuiz_manual=?, "
+                           "dados_versao=dados_versao+1 WHERE id=?", (apelido, cliente, pasta, vara, comarca, tipo, valor_cent, ajuiz, pid))
             _gravar_lista(b, pid, "processo_partes", partes, False)
             _gravar_lista(b, pid, "processo_advogados", advs, True)
             atualizar(b, pid, commit=False)   # completa o que for novo, sem mexer no que foi editado
@@ -487,7 +541,7 @@ def restaurar_automatico(b, pid):
             raise ErroAgenda("Processo não encontrado.")
         b.conn.execute("DELETE FROM processo_partes WHERE processo_id=?", (pid,))
         b.conn.execute("DELETE FROM processo_advogados WHERE processo_id=?", (pid,))
-        b.conn.execute("UPDATE processos SET vara='', comarca='', tipo_acao='', dados_versao=dados_versao+1 WHERE id=?", (pid,))
+        b.conn.execute("UPDATE processos SET vara='', comarca='', tipo_acao='', data_ajuiz_manual='', dados_versao=dados_versao+1 WHERE id=?", (pid,))
         atualizar(b, pid, commit=False)
         b.conn.commit()
         return p["dados_versao"] + 1
